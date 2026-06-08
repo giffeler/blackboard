@@ -75,7 +75,7 @@ describe("font providers", () => {
     ]);
   });
 
-  it("falls back to uppercase glyphs for lowercase input", () => {
+  it("does not synthesize uppercase fallback glyphs", () => {
     const provider = new StrokeFontProvider({
       metrics: { unitsPerEm: 10, ascender: 8, descender: 2 },
       glyphs: {
@@ -86,26 +86,31 @@ describe("font providers", () => {
       },
     });
 
-    expect(provider.getGlyph("a")?.char).toBe("a");
-    expect(provider.getGlyph("a")?.advanceWidth).toBe(8);
+    expect(provider.getGlyph("A")).toBeDefined();
+    expect(provider.getGlyph("a")).toBeUndefined();
   });
 
-  it("provides German uppercase umlauts and sharp s in the demo font", () => {
+  it("does not compose German glyphs in the demo font", () => {
     for (const char of ["Ä", "Ö", "Ü", "ä", "ö", "ü", "ẞ", "ß"]) {
       const glyph = demoFontProvider.getGlyph(char);
 
-      expect(glyph, char).toBeDefined();
-      expect(glyph?.strokes.length, char).toBeGreaterThan(0);
+      expect(glyph, char).toBeUndefined();
     }
   });
 
   it("uses a full HersheyText stroke font as the default provider", () => {
-    for (const char of ["A", "D", "H", "I", "N", "O", "T", "Ä", "Ö", "Ü", "ß", "?", "1"]) {
+    for (const char of ["A", "D", "H", "I", "N", "O", "T", "?", "1"]) {
       const glyph = defaultHersheyTextFontProvider.getGlyph(char);
 
       expect(glyph, char).toBeDefined();
       expect(glyph?.advanceWidth, char).toBeGreaterThan(0);
       expect(glyph?.strokes.length, char).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps the default provider limited to the original HersheyText character set", () => {
+    for (const char of ["Ä", "Ö", "Ü", "ẞ", "ß"]) {
+      expect(defaultHersheyTextFontProvider.getGlyph(char), char).toBeUndefined();
     }
   });
 });

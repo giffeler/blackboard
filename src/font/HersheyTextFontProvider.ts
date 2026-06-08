@@ -36,8 +36,6 @@ export function createHersheyTextFontData(font: HersheyTextFontRecord): StrokeFo
     };
   });
 
-  addGermanGlyphs(glyphs);
-
   return {
     metrics: {
       unitsPerEm: 30,
@@ -95,86 +93,6 @@ export function parseHersheyTextPath(pathData: string): Stroke[] {
 
   pushStroke(strokes, current);
   return strokes;
-}
-
-function addGermanGlyphs(glyphs: StrokeFontData["glyphs"]): void {
-  addUmlaut(glyphs, "Ä", "A", 5.2, -1.7, 11.8, -1.7);
-  addUmlaut(glyphs, "Ö", "O", 6.2, -1.7, 13.2, -1.7);
-  addUmlaut(glyphs, "Ü", "U", 5.6, -1.7, 12.4, -1.7);
-
-  const sharpS = createSharpS(glyphs);
-  if (sharpS) {
-    glyphs["ẞ"] = sharpS;
-    glyphs["ß"] = {
-      advanceWidth: sharpS.advanceWidth,
-      strokes: cloneStrokes(sharpS.strokes),
-    };
-  }
-}
-
-function createSharpS(glyphs: StrokeFontData["glyphs"]): StrokeFontData["glyphs"][string] | undefined {
-  const sGlyph = glyphs.S;
-  if (!sGlyph) {
-    return undefined;
-  }
-
-  const offset = sGlyph.advanceWidth * 0.55;
-
-  return {
-    advanceWidth: sGlyph.advanceWidth + offset,
-    strokes: [
-      ...cloneStrokes(sGlyph.strokes),
-      ...offsetStrokes(sGlyph.strokes, offset),
-    ],
-  };
-}
-
-function addUmlaut(
-  glyphs: StrokeFontData["glyphs"],
-  char: string,
-  baseChar: string,
-  leftX: number,
-  leftY: number,
-  rightX: number,
-  rightY: number,
-): void {
-  const base = glyphs[baseChar];
-  if (!base) {
-    return;
-  }
-
-  glyphs[char] = {
-    advanceWidth: base.advanceWidth,
-    strokes: [
-      ...cloneStrokes(base.strokes),
-      dotStroke(leftX, leftY),
-      dotStroke(rightX, rightY),
-    ],
-  };
-}
-
-function dotStroke(x: number, y: number): Stroke {
-  return {
-    points: [
-      { x, y },
-      { x: x + 0.25, y: y + 0.25 },
-    ],
-  };
-}
-
-function cloneStrokes(strokes: Stroke[]): Stroke[] {
-  return strokes.map((stroke) => ({
-    points: stroke.points.map((point) => ({ ...point })),
-  }));
-}
-
-function offsetStrokes(strokes: Stroke[], xOffset: number): Stroke[] {
-  return strokes.map((stroke) => ({
-    points: stroke.points.map((point) => ({
-      x: point.x + xOffset,
-      y: point.y,
-    })),
-  }));
 }
 
 function readPoint(tokens: string[], index: number): Point | undefined {

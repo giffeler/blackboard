@@ -79,6 +79,7 @@ export type PositionedStroke = {
   strokeIndex: number;
   kind: "glyph" | "connector";
   points: Point[];
+  subStrokes?: Point[][];
 };
 
 export type RenderedStroke = {

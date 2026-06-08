@@ -94,8 +94,8 @@ npm run demo
 
 - The default bundled font is a real HersheyText Script 1-stroke dataset, but not a complete Unicode font.
 - The exported compact demo font is kept only as a small fallback/example.
-- German umlauts are composed from uppercase glyphs plus accent strokes.
-- Lowercase letters use direct HersheyText glyphs where available, otherwise uppercase fallback.
+- Font providers only return glyphs present in their source data; no umlauts or uppercase fallback glyphs are synthesized.
+- Some HersheyText Script numerals contain multiple original substrokes. They are animated as one writing segment, but their original multi-stroke shape is preserved.
 - The renderer is SVG-only.
 - Text layout supports explicit line breaks, but not automatic word wrapping or complex text shaping.
 - The custom Hershey adapter accepts decoded stroke-point JSON and per-character JHF glyph strings.

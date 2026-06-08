@@ -5,26 +5,36 @@ export function glyphsToStrokes(layout: LayoutGlyph[]): PositionedStroke[] {
   let id = 0;
 
   for (const item of layout) {
-    item.glyph.strokes.forEach((stroke, strokeIndex) => {
-      if (stroke.points.length < 2) {
-        return;
-      }
-
-      strokes.push({
-        id,
-        char: item.char,
-        lineIndex: item.lineIndex,
-        charIndex: item.charIndex,
-        strokeIndex,
-        kind: "glyph",
-        points: stroke.points.map((point) => ({
+    const subStrokes = item.glyph.strokes
+      .filter((stroke) => stroke.points.length >= 2)
+      .map((stroke) =>
+        stroke.points.map((point) => ({
           x: item.x + point.x * item.scale,
           y: item.y + point.y * item.scale,
         })),
-      });
-      id += 1;
+      );
+
+    if (subStrokes.length === 0) {
+      continue;
+    }
+
+    strokes.push({
+      id,
+      char: item.char,
+      lineIndex: item.lineIndex,
+      charIndex: item.charIndex,
+      strokeIndex: 0,
+      kind: "glyph",
+      points: connectSubStrokes(subStrokes),
+      subStrokes: subStrokes.length > 1 ? subStrokes : undefined,
     });
+
+    id += 1;
   }
 
   return strokes;
+}
+
+function connectSubStrokes(subStrokes: Array<Array<{ x: number; y: number }>>) {
+  return subStrokes.flatMap((stroke) => stroke);
 }

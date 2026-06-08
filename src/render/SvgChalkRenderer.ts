@@ -33,16 +33,19 @@ export class SvgChalkRenderer {
     this.ensureTextureFilter();
 
     return strokes.map((stroke) => {
-      const roughened = roughenPoints(stroke.points, options, random);
-      const jittered = jitterPoints(roughened, options.jitter, random);
-      const length = measurePolyline(jittered);
+      const visibleSubStrokes = getVisibleSubStrokes(stroke).map((subStroke) =>
+        jitterPoints(roughenPoints(subStroke, options, random), options.jitter, random),
+      );
+      const revealPoints = connectSubStrokes(visibleSubStrokes);
+      const length = measurePolyline(revealPoints);
       const pressure = random.range(1 - options.pressureVariation, 1 + options.pressureVariation);
       const maskId = `${this.maskPrefix}-${stroke.id}`;
       const group = document.createElementNS(SVG_NS, "g");
-      const pathData = toPathData(jittered);
+      const pathData = toMultiPathData(visibleSubStrokes);
+      const revealPathData = toPathData(revealPoints);
       const revealLength = Math.max(length * 2, length + 160);
-      const revealPath = this.createRevealMask(maskId, pathData, revealLength, options.strokeWidth);
-      const layers = createChalkLayers(pathData, jittered, options, random, pressure);
+      const revealPath = this.createRevealMask(maskId, revealPathData, revealLength, options.strokeWidth);
+      const layers = createChalkLayers(pathData, visibleSubStrokes, options, random, pressure);
 
       group.setAttribute("mask", `url(#${maskId})`);
       group.append(...layers);
@@ -138,7 +141,7 @@ type ChalkLayer = {
 
 function createChalkLayers(
   pathData: string,
-  points: Point[],
+  subStrokes: Point[][],
   options: ChalkWriterOptions,
   random: SeededRandom,
   pressure: number,
@@ -168,7 +171,10 @@ function createChalkLayers(
     }),
   ];
 
-  layers.push(...createDust(points, options, random));
+  for (const points of subStrokes) {
+    layers.push(...createDust(points, options, random));
+  }
+
   return layers;
 }
 
@@ -324,6 +330,18 @@ function toPathData(points: Point[]): string {
   commands.push(`L ${round(last.x)} ${round(last.y)}`);
 
   return commands.join(" ");
+}
+
+function toMultiPathData(subStrokes: Point[][]): string {
+  return subStrokes.map(toPathData).join(" ");
+}
+
+function getVisibleSubStrokes(stroke: PositionedStroke): Point[][] {
+  return stroke.subStrokes ?? [stroke.points];
+}
+
+function connectSubStrokes(subStrokes: Point[][]): Point[] {
+  return subStrokes.flatMap((stroke) => stroke);
 }
 
 export function measurePolyline(points: Point[]): number {

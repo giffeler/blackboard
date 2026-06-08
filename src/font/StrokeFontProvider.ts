@@ -8,9 +8,7 @@ export class StrokeFontProvider implements FontProvider {
   }
 
   getGlyph(char: string): Glyph | undefined {
-    const direct = this.data.glyphs[char];
-    const upper = this.data.glyphs[char.toUpperCase()];
-    const source = direct ?? upper;
+    const source = this.data.glyphs[char];
 
     if (!source) {
       return undefined;

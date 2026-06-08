@@ -25,7 +25,7 @@ describe("layoutText", () => {
     const options = createTestOptions();
     const strokes = layoutToStrokes(layoutText("HI", options));
 
-    expect(strokes.length).toBeGreaterThan(2);
+    expect(strokes.length).toBe(2);
     expect(strokes[0].id).toBe(0);
     expect(strokes[1].id).toBe(1);
     expect(strokes[0].char).toBe("H");

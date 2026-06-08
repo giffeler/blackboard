@@ -23,12 +23,30 @@ describe("glyphsToStrokes", () => {
     ]);
   });
 
-  it("omits empty strokes while preserving ordered ids", () => {
+  it("groups multiple glyph substrokes into one writing segment", () => {
+    const options = createTestOptions();
+    const strokes = glyphsToStrokes(layoutText("H", options));
+
+    expect(strokes).toHaveLength(1);
+    expect(strokes[0].subStrokes?.length).toBeGreaterThan(1);
+    expect(strokes[0].points.length).toBeGreaterThan(strokes[0].subStrokes?.[0].length ?? 0);
+  });
+
+  it("keeps multi-stroke digits as one original glyph writing segment", () => {
+    const options = createTestOptions();
+    const strokes = glyphsToStrokes(layoutText("0", options));
+
+    expect(strokes).toHaveLength(1);
+    expect(strokes[0].char).toBe("0");
+    expect(strokes[0].subStrokes?.length).toBeGreaterThan(1);
+  });
+
+  it("omits empty strokes while preserving ordered writing segment ids", () => {
     const options = createTestOptions();
     const strokes = glyphsToStrokes(layoutText(" !", options));
 
     expect(strokes.every((stroke) => stroke.char !== " ")).toBe(true);
-    expect(strokes.map((stroke) => stroke.id)).toEqual([0, 1]);
+    expect(strokes.map((stroke) => stroke.id)).toEqual([0]);
   });
 
   it("does not add synthetic connector strokes in the default conversion", () => {
