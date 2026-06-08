@@ -10,8 +10,7 @@ export function createTimeline(
   return strokes.map((stroke, index) => {
     const length = measurePolyline(stroke.points);
     const speedScale = random.range(0.78, 1.25);
-    const connectorScale = stroke.kind === "connector" ? 0.55 : 1;
-    const duration = Math.max(18, (length / Math.max(1, options.speed)) * 1000 * speedScale * connectorScale);
+    const duration = Math.max(18, (length / Math.max(1, options.speed)) * 1000 * speedScale);
     const next = strokes[index + 1];
 
     return {
@@ -100,10 +99,6 @@ function getPauseAfter(
 ): number {
   if (!next) {
     return 0;
-  }
-
-  if (stroke.kind === "connector" || next.kind === "connector") {
-    return random.range(4, 18);
   }
 
   if (next.lineIndex !== stroke.lineIndex) {

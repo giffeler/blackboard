@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addConnectorStrokes, glyphsToStrokes, layoutText } from "../src";
+import { glyphsToStrokes, layoutText } from "../src";
 import { createTestOptions } from "./testOptions";
 
 describe("glyphsToStrokes", () => {
@@ -31,45 +31,10 @@ describe("glyphsToStrokes", () => {
     expect(strokes.map((stroke) => stroke.id)).toEqual([0, 1]);
   });
 
-  it("adds connector strokes between adjacent letters only", () => {
-    const connected = addConnectorStrokes([
-      testStroke("H", 0, 0, [{ x: 0, y: 10 }, { x: 10, y: 12 }]),
-      testStroke("I", 1, 1, [{ x: 19, y: 13 }, { x: 22, y: 22 }]),
-    ]);
-    const spaced = addConnectorStrokes([
-      testStroke("H", 0, 0, [{ x: 0, y: 10 }, { x: 10, y: 12 }]),
-      testStroke("I", 2, 1, [{ x: 19, y: 13 }, { x: 22, y: 22 }]),
-    ]);
-    const multiline = addConnectorStrokes([
-      testStroke("H", 0, 0, [{ x: 0, y: 10 }, { x: 10, y: 12 }]),
-      { ...testStroke("I", 1, 1, [{ x: 19, y: 13 }, { x: 22, y: 22 }]), lineIndex: 1 },
-    ]);
-    const far = addConnectorStrokes([
-      testStroke("H", 0, 0, [{ x: 0, y: 10 }, { x: 10, y: 12 }]),
-      testStroke("I", 1, 1, [{ x: 48, y: 30 }, { x: 50, y: 36 }]),
-    ]);
+  it("does not add synthetic connector strokes in the default conversion", () => {
+    const options = createTestOptions();
+    const strokes = glyphsToStrokes(layoutText("HELLO", options));
 
-    expect(connected.some((stroke) => stroke.kind === "connector")).toBe(true);
-    expect(spaced.some((stroke) => stroke.kind === "connector")).toBe(false);
-    expect(multiline.some((stroke) => stroke.kind === "connector")).toBe(false);
-    expect(far.some((stroke) => stroke.kind === "connector")).toBe(false);
-    expect(connected.map((stroke) => stroke.id)).toEqual(connected.map((_, index) => index));
+    expect(strokes.every((stroke) => stroke.kind === "glyph")).toBe(true);
   });
 });
-
-function testStroke(
-  char: string,
-  charIndex: number,
-  strokeIndex: number,
-  points: Array<{ x: number; y: number }>,
-) {
-  return {
-    id: strokeIndex,
-    char,
-    lineIndex: 0,
-    charIndex,
-    strokeIndex,
-    kind: "glyph" as const,
-    points,
-  };
-}
