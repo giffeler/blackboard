@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chalk Writer Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="board-wrap">
+        <div id="board" class="board"></div>
+      </section>
+
+      <form class="controls" id="controls">
+        <label>
+          Text
+          <textarea id="text" rows="3">Hello world
+written in chalk.</textarea>
+        </label>
+
+        <div class="grid">
+          <label>
+            Size
+            <input id="fontSize" type="number" min="16" max="120" value="48" />
+          </label>
+          <label>
+            Speed
+            <input id="speed" type="number" min="20" max="240" value="80" />
+          </label>
+          <label>
+            Width
+            <input id="strokeWidth" type="number" min="1" max="10" step="0.5" value="3" />
+          </label>
+          <label>
+            Jitter
+            <input id="jitter" type="number" min="0" max="2" step="0.1" value="0.6" />
+          </label>
+          <label>
+            Color
+            <input id="color" type="color" value="#f2f2e8" />
+          </label>
+          <label>
+            Seed
+            <input id="seed" type="number" value="1234" />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit">Write</button>
+          <button type="button" id="clear">Clear</button>
+        </div>
+      </form>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

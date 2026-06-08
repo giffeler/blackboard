@@ -1,0 +1,91 @@
+import type { StrokeFontProvider } from "./font/StrokeFontProvider";
+
+export type Point = {
+  x: number;
+  y: number;
+};
+
+export type Stroke = {
+  points: Point[];
+};
+
+export type Glyph = {
+  char: string;
+  advanceWidth: number;
+  strokes: Stroke[];
+};
+
+export type FontMetrics = {
+  unitsPerEm: number;
+  ascender: number;
+  descender: number;
+};
+
+export type StrokeFontData = {
+  metrics: FontMetrics;
+  glyphs: Record<string, Omit<Glyph, "char">>;
+};
+
+export type PauseOptions = {
+  stroke: [number, number];
+  character: [number, number];
+  word: [number, number];
+  line: [number, number];
+};
+
+export type ChalkWriterOptions = {
+  fontProvider: StrokeFontProvider;
+  fontSize: number;
+  lineHeight: number;
+  letterSpacing: number;
+  wordSpacing: number;
+  strokeWidth: number;
+  color: string;
+  opacityRange: [number, number];
+  speed: number;
+  jitter: number;
+  pressureVariation: number;
+  pauses: PauseOptions;
+  seed?: number;
+};
+
+export type UserChalkWriterOptions = Partial<
+  Omit<ChalkWriterOptions, "pauses" | "fontProvider">
+> & {
+  fontProvider?: StrokeFontProvider;
+  pauses?: Partial<PauseOptions>;
+};
+
+export type LayoutGlyph = {
+  char: string;
+  glyph: Glyph;
+  x: number;
+  y: number;
+  scale: number;
+  lineIndex: number;
+  charIndex: number;
+  isWordBreak: boolean;
+  isLineEnd: boolean;
+};
+
+export type PositionedStroke = {
+  id: number;
+  char: string;
+  lineIndex: number;
+  charIndex: number;
+  strokeIndex: number;
+  points: Point[];
+};
+
+export type RenderedStroke = {
+  stroke: PositionedStroke;
+  element: SVGPathElement;
+  length: number;
+};
+
+export type TimelineEntry = {
+  stroke: PositionedStroke;
+  duration: number;
+  pauseAfter: number;
+  opacity: number;
+};

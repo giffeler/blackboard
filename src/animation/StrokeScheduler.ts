@@ -1,0 +1,137 @@
+import type { ChalkWriterOptions, PositionedStroke, RenderedStroke, TimelineEntry } from "../types";
+import { SeededRandom } from "../random/seededRandom";
+import { measurePolyline } from "../render/SvgChalkRenderer";
+
+export function createTimeline(
+  strokes: PositionedStroke[],
+  options: ChalkWriterOptions,
+  random: SeededRandom,
+): TimelineEntry[] {
+  return strokes.map((stroke, index) => {
+    const length = measurePolyline(stroke.points);
+    const speedScale = random.range(0.78, 1.25);
+    const duration = Math.max(24, (length / Math.max(1, options.speed)) * 1000 * speedScale);
+    const next = strokes[index + 1];
+
+    return {
+      stroke,
+      duration,
+      pauseAfter: getPauseAfter(stroke, next, options, random),
+      opacity: random.range(options.opacityRange[0], options.opacityRange[1]),
+    };
+  });
+}
+
+export class StrokeScheduler {
+  private frameId = 0;
+  private timeoutId = 0;
+  private runId = 0;
+  private cancelled = false;
+
+  play(renderedStrokes: RenderedStroke[], timeline: TimelineEntry[]): Promise<void> {
+    this.cancel();
+    this.cancelled = false;
+    this.runId += 1;
+    const runId = this.runId;
+
+    const renderedById = new Map(renderedStrokes.map((rendered) => [rendered.stroke.id, rendered]));
+
+    return new Promise((resolve) => {
+      const playEntry = (index: number) => {
+        if (this.cancelled || runId !== this.runId || index >= timeline.length) {
+          resolve();
+          return;
+        }
+
+        const entry = timeline[index];
+        const rendered = renderedById.get(entry.stroke.id);
+        if (!rendered) {
+          playEntry(index + 1);
+          return;
+        }
+
+        animatePath(rendered.element, rendered.length, entry.duration, () => {
+          if (this.cancelled || runId !== this.runId) {
+            resolve();
+            return;
+          }
+
+          this.timeoutId = window.setTimeout(() => playEntry(index + 1), entry.pauseAfter);
+        }, (frameId) => {
+          this.frameId = frameId;
+        });
+      };
+
+      playEntry(0);
+    });
+  }
+
+  cancel(): void {
+    this.cancelled = true;
+    this.runId += 1;
+    if (this.frameId) {
+      cancelAnimationFrame(this.frameId);
+      this.frameId = 0;
+    }
+    if (this.timeoutId) {
+      clearTimeout(this.timeoutId);
+      this.timeoutId = 0;
+    }
+  }
+}
+
+function getPauseAfter(
+  stroke: PositionedStroke,
+  next: PositionedStroke | undefined,
+  options: ChalkWriterOptions,
+  random: SeededRandom,
+): number {
+  if (!next) {
+    return 0;
+  }
+
+  if (next.lineIndex !== stroke.lineIndex) {
+    return random.pickRange(options.pauses.line);
+  }
+
+  if (next.charIndex !== stroke.charIndex) {
+    if (/\s/.test(stroke.char) || next.charIndex - stroke.charIndex > 1) {
+      return random.pickRange(options.pauses.word);
+    }
+
+    return random.pickRange(options.pauses.character);
+  }
+
+  return random.pickRange(options.pauses.stroke);
+}
+
+function animatePath(
+  path: SVGPathElement,
+  length: number,
+  duration: number,
+  done: () => void,
+  onFrame: (frameId: number) => void,
+): void {
+  const start = performance.now();
+
+  const tick = (now: number) => {
+    const elapsed = now - start;
+    const progress = Math.min(1, elapsed / duration);
+    const eased = easeInOut(progress);
+    path.style.strokeDashoffset = `${length * (1 - eased)}`;
+
+    if (progress >= 1) {
+      path.style.strokeDashoffset = "0";
+      done();
+      return;
+    }
+
+    onFrame(requestAnimationFrame(tick));
+  };
+
+  onFrame(requestAnimationFrame(tick));
+}
+
+function easeInOut(value: number): number {
+  return value < 0.5 ? 2 * value * value : 1 - Math.pow(-2 * value + 2, 2) / 2;
+}
