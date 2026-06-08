@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HersheyFontProvider, normalizeHersheyFontData, StrokeFontProvider } from "../src";
+import { HersheyFontProvider, normalizeHersheyFontData, parseJhfGlyph, StrokeFontProvider } from "../src";
 
 describe("font providers", () => {
   it("normalizes Hershey-style tuple stroke data", () => {
@@ -46,6 +46,26 @@ describe("font providers", () => {
     expect(glyph?.char).toBe("x");
     expect(glyph?.advanceWidth).toBe(10);
     expect(glyph?.strokes).toHaveLength(1);
+  });
+
+  it("parses classic JHF glyph strings into pen-up separated strokes", () => {
+    const parsed = parseJhfGlyph("    1  5MWOMOV RUMUV");
+
+    expect(parsed.advanceWidth).toBe(10);
+    expect(parsed.strokes).toEqual([
+      {
+        points: [
+          { x: 2, y: -5 },
+          { x: 2, y: 4 },
+        ],
+      },
+      {
+        points: [
+          { x: 8, y: -5 },
+          { x: 8, y: 4 },
+        ],
+      },
+    ]);
   });
 
   it("falls back to uppercase glyphs for lowercase input", () => {

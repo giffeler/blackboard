@@ -1,5 +1,5 @@
 export { ChalkWriter, mergeOptions } from "./ChalkWriter";
-export { HersheyFontProvider, normalizeHersheyFontData } from "./font/HersheyFontProvider";
+export { HersheyFontProvider, normalizeHersheyFontData, parseJhfGlyph } from "./font/HersheyFontProvider";
 export type { HersheyFontInput, HersheyGlyphInput } from "./font/HersheyFontProvider";
 export { StrokeFontProvider } from "./font/StrokeFontProvider";
 export { demoFontData, demoFontProvider } from "./font/demoFont";

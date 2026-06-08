@@ -67,7 +67,17 @@ const fontProvider = new HersheyFontProvider({
 const writer = new ChalkWriter(element, { fontProvider });
 ```
 
-The adapter expects already-decoded stroke points. A raw Hershey command-string decoder can be added later without changing `ChalkWriter`.
+The adapter accepts decoded stroke points and classic JHF glyph strings.
+
+Classic JHF glyph strings are also accepted when you map them to characters yourself:
+
+```ts
+const fontProvider = new HersheyFontProvider({
+  glyphs: {
+    A: "    1  5MWOMOV RUMUV",
+  },
+});
+```
 
 ## Scripts
 
@@ -85,5 +95,5 @@ npm run demo
 - Lowercase letters currently reuse uppercase glyph shapes.
 - The renderer is SVG-only.
 - Text layout supports explicit line breaks, but not automatic word wrapping or complex text shaping.
-- The Hershey adapter accepts decoded stroke-point JSON, not raw Hershey command strings.
+- The Hershey adapter accepts decoded stroke-point JSON and per-character JHF glyph strings, but it does not yet include a complete font dataset.
 - Chalk texture is intentionally lightweight and uses jitter, opacity variation, pressure variation, and a small SVG displacement filter.
