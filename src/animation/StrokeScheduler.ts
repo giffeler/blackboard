@@ -10,13 +10,13 @@ export function createTimeline(
   return strokes.map((stroke, index) => {
     const length = measurePolyline(stroke.points);
     const speedScale = random.range(0.78, 1.25);
-    const duration = Math.max(18, (length / Math.max(1, options.speed)) * 1000 * speedScale);
+    const duration = Math.max(14, (length / Math.max(1, options.speed)) * 1000 * speedScale);
     const next = strokes[index + 1];
 
     return {
       stroke,
       duration,
-      pauseAfter: getPauseAfter(stroke, next, options, random),
+      pauseAfter: getPauseAfter(stroke, next, length, options, random),
       opacity: random.range(options.opacityRange[0], options.opacityRange[1]),
     };
   });
@@ -65,6 +65,11 @@ export class StrokeScheduler {
             return;
           }
 
+          if (entry.pauseAfter <= 0) {
+            playEntry(index + 1);
+            return;
+          }
+
           this.timeoutId = window.setTimeout(() => playEntry(index + 1), entry.pauseAfter);
         }, (frameId) => {
           this.frameId = frameId;
@@ -94,6 +99,7 @@ export class StrokeScheduler {
 function getPauseAfter(
   stroke: PositionedStroke,
   next: PositionedStroke | undefined,
+  strokeLength: number,
   options: ChalkWriterOptions,
   random: SeededRandom,
 ): number {
@@ -110,10 +116,45 @@ function getPauseAfter(
       return random.pickRange(options.pauses.word);
     }
 
-    return random.pickRange(options.pauses.character);
+    return getCharacterPause(stroke, next, strokeLength, options, random);
   }
 
-  return random.pickRange(options.pauses.stroke);
+  return getStrokePause(strokeLength, options, random);
+}
+
+function getStrokePause(
+  strokeLength: number,
+  options: ChalkWriterOptions,
+  random: SeededRandom,
+): number {
+  if (strokeLength < 7) {
+    return 0;
+  }
+
+  const pause = random.pickRange(options.pauses.stroke);
+  if (strokeLength < 16) {
+    return pause * 0.35;
+  }
+
+  return pause;
+}
+
+function getCharacterPause(
+  stroke: PositionedStroke,
+  next: PositionedStroke,
+  strokeLength: number,
+  options: ChalkWriterOptions,
+  random: SeededRandom,
+): number {
+  const distance = distanceBetween(lastPoint(stroke), firstPoint(next));
+
+  if (strokeLength < 7 || distance < 4) {
+    return random.range(0, 5);
+  }
+
+  const pause = random.pickRange(options.pauses.character);
+  const distanceFactor = clamp(distance / 18, 0.25, 1.35);
+  return pause * distanceFactor;
 }
 
 function animatePaths(
@@ -128,7 +169,7 @@ function animatePaths(
   const tick = (now: number) => {
     const elapsed = now - start;
     const progress = Math.min(1, elapsed / duration);
-    const eased = easeInOut(progress);
+    const eased = easeWriting(progress);
     const dashOffset = `${length * (1 - eased)}`;
 
     for (const path of paths) {
@@ -151,6 +192,22 @@ function animatePaths(
   onFrame(requestAnimationFrame(tick));
 }
 
-function easeInOut(value: number): number {
-  return value < 0.5 ? 2 * value * value : 1 - Math.pow(-2 * value + 2, 2) / 2;
+function easeWriting(value: number): number {
+  return value * (0.92 + 0.08 * value);
+}
+
+function firstPoint(stroke: PositionedStroke) {
+  return stroke.points[0] ?? { x: 0, y: 0 };
+}
+
+function lastPoint(stroke: PositionedStroke) {
+  return stroke.points[stroke.points.length - 1] ?? { x: 0, y: 0 };
+}
+
+function distanceBetween(a: { x: number; y: number }, b: { x: number; y: number }): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }

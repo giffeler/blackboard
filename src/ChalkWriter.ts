@@ -19,10 +19,10 @@ const defaultOptions: ChalkWriterOptions = {
   jitter: 0.9,
   pressureVariation: 0.28,
   pauses: {
-    stroke: [8, 35],
-    character: [20, 75],
-    word: [120, 260],
-    line: [280, 560],
+    stroke: [0, 12],
+    character: [0, 24],
+    word: [100, 220],
+    line: [240, 500],
   },
 };
 
