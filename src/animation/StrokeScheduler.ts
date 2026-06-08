@@ -59,7 +59,7 @@ export class StrokeScheduler {
           return;
         }
 
-        animatePath(rendered.element, rendered.length, entry.duration, () => {
+        animatePaths(rendered.elements, rendered.length, entry.duration, () => {
           if (this.cancelled || runId !== this.runId) {
             finish();
             return;
@@ -116,8 +116,8 @@ function getPauseAfter(
   return random.pickRange(options.pauses.stroke);
 }
 
-function animatePath(
-  path: SVGPathElement,
+function animatePaths(
+  paths: SVGPathElement[],
   length: number,
   duration: number,
   done: () => void,
@@ -129,10 +129,16 @@ function animatePath(
     const elapsed = now - start;
     const progress = Math.min(1, elapsed / duration);
     const eased = easeInOut(progress);
-    path.style.strokeDashoffset = `${length * (1 - eased)}`;
+    const dashOffset = `${length * (1 - eased)}`;
+
+    for (const path of paths) {
+      path.style.strokeDashoffset = dashOffset;
+    }
 
     if (progress >= 1) {
-      path.style.strokeDashoffset = "0";
+      for (const path of paths) {
+        path.style.strokeDashoffset = "0";
+      }
       done();
       return;
     }

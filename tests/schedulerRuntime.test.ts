@@ -22,7 +22,7 @@ describe("StrokeScheduler runtime", () => {
         { x: 10, y: 0 },
       ],
     };
-    const rendered: RenderedStroke[] = [{ stroke, element: path, length: 10 }];
+    const rendered: RenderedStroke[] = [{ stroke, element: path, elements: [path], length: 10 }];
     const timeline: TimelineEntry[] = [{ stroke, duration: 1000, pauseAfter: 0, opacity: 1 }];
 
     const promise = scheduler.play(rendered, timeline);

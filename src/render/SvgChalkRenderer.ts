@@ -2,13 +2,17 @@ import type { ChalkWriterOptions, Point, PositionedStroke, RenderedStroke } from
 import { SeededRandom } from "../random/seededRandom";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+let rendererId = 0;
 
 export class SvgChalkRenderer {
   private readonly svg: SVGSVGElement;
   private readonly group: SVGGElement;
   private readonly defs: SVGDefsElement;
+  private readonly maskPrefix: string;
 
   constructor(private readonly container: HTMLElement) {
+    rendererId += 1;
+    this.maskPrefix = `chalk-writer-mask-${rendererId}`;
     this.svg = document.createElementNS(SVG_NS, "svg");
     this.defs = document.createElementNS(SVG_NS, "defs");
     this.group = document.createElementNS(SVG_NS, "g");
@@ -29,31 +33,30 @@ export class SvgChalkRenderer {
     this.ensureTextureFilter();
 
     return strokes.map((stroke) => {
-      const path = document.createElementNS(SVG_NS, "path");
       const jittered = jitterPoints(stroke.points, options.jitter, random);
       const length = measurePolyline(jittered);
-      const opacity = random.range(options.opacityRange[0], options.opacityRange[1]);
       const pressure = random.range(1 - options.pressureVariation, 1 + options.pressureVariation);
+      const maskId = `${this.maskPrefix}-${stroke.id}`;
+      const group = document.createElementNS(SVG_NS, "g");
+      const pathData = toPathData(jittered);
+      const revealPath = this.createRevealMask(maskId, pathData, length, options.strokeWidth);
+      const layers = createChalkLayers(pathData, jittered, options, random, pressure);
 
-      path.setAttribute("d", toPathData(jittered));
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", options.color);
-      path.setAttribute("stroke-width", String(Math.max(0.1, options.strokeWidth * pressure)));
-      path.setAttribute("stroke-linecap", "round");
-      path.setAttribute("stroke-linejoin", "round");
-      path.setAttribute("opacity", opacity.toFixed(3));
-      path.setAttribute("filter", "url(#chalk-writer-texture)");
-      path.style.strokeDasharray = `${length}`;
-      path.style.strokeDashoffset = `${length}`;
+      group.setAttribute("mask", `url(#${maskId})`);
+      group.append(...layers);
+      this.group.append(group);
 
-      this.group.append(path);
-      return { stroke, element: path, length };
+      return { stroke, element: revealPath, elements: [revealPath], length };
     });
   }
 
   clear(): void {
     while (this.group.firstChild) {
       this.group.removeChild(this.group.firstChild);
+    }
+
+    for (const mask of Array.from(this.defs.querySelectorAll("[data-chalk-writer-mask='true']"))) {
+      mask.remove();
     }
   }
 
@@ -86,6 +89,157 @@ export class SvgChalkRenderer {
     filter.append(turbulence, displacement);
     this.defs.append(filter);
   }
+
+  private createRevealMask(
+    maskId: string,
+    pathData: string,
+    length: number,
+    strokeWidth: number,
+  ): SVGPathElement {
+    const mask = document.createElementNS(SVG_NS, "mask");
+    const revealPath = document.createElementNS(SVG_NS, "path");
+
+    mask.setAttribute("id", maskId);
+    mask.setAttribute("data-chalk-writer-mask", "true");
+    mask.setAttribute("maskUnits", "userSpaceOnUse");
+    mask.setAttribute("x", "-1000");
+    mask.setAttribute("y", "-1000");
+    mask.setAttribute("width", "10000");
+    mask.setAttribute("height", "10000");
+
+    revealPath.setAttribute("d", pathData);
+    revealPath.setAttribute("fill", "none");
+    revealPath.setAttribute("stroke", "white");
+    revealPath.setAttribute("stroke-width", String(Math.max(2, strokeWidth * 3.1)));
+    revealPath.setAttribute("stroke-linecap", "round");
+    revealPath.setAttribute("stroke-linejoin", "round");
+    revealPath.style.strokeDasharray = `${length}`;
+    revealPath.style.strokeDashoffset = `${length}`;
+
+    mask.append(revealPath);
+    this.defs.append(mask);
+
+    return revealPath;
+  }
+}
+
+type ChalkLayer = {
+  width: number;
+  opacity: number;
+  offset: number;
+  filter: boolean;
+  dashArray?: string;
+  dashOffset?: number;
+};
+
+function createChalkLayers(
+  pathData: string,
+  points: Point[],
+  options: ChalkWriterOptions,
+  random: SeededRandom,
+  pressure: number,
+): SVGElement[] {
+  const layers: SVGElement[] = [
+    createPath(pathData, options, {
+      width: Math.max(0.1, options.strokeWidth * pressure),
+      opacity: random.range(options.opacityRange[0], options.opacityRange[1]),
+      offset: 0,
+      filter: false,
+    }),
+    createPath(pathData, options, {
+      width: options.strokeWidth * 1.22,
+      opacity: random.range(0.14, 0.24),
+      offset: random.range(-0.28, 0.28),
+      filter: true,
+      dashArray: randomDashArray(random, 16, 30, 1.5, 5),
+      dashOffset: random.range(0, 12),
+    }),
+    createPath(pathData, options, {
+      width: options.strokeWidth * 0.62,
+      opacity: random.range(0.22, 0.36),
+      offset: random.range(-0.18, 0.18),
+      filter: true,
+      dashArray: randomDashArray(random, 8, 18, 2, 7),
+      dashOffset: random.range(0, 20),
+    }),
+  ];
+
+  layers.push(...createDust(points, options, random));
+  return layers;
+}
+
+function createPath(
+  pathData: string,
+  options: ChalkWriterOptions,
+  layer: ChalkLayer,
+): SVGPathElement {
+  const path = document.createElementNS(SVG_NS, "path");
+
+  path.setAttribute("d", pathData);
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", options.color);
+  path.setAttribute("stroke-width", String(Math.max(0.1, layer.width)));
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+  path.setAttribute("opacity", layer.opacity.toFixed(3));
+
+  if (layer.filter) {
+    path.setAttribute("filter", "url(#chalk-writer-texture)");
+  }
+
+  if (layer.offset !== 0) {
+    path.setAttribute("transform", `translate(${round(layer.offset)} ${round(-layer.offset)})`);
+  }
+
+  if (layer.dashArray) {
+    path.setAttribute("stroke-dasharray", layer.dashArray);
+  }
+
+  if (layer.dashOffset !== undefined) {
+    path.setAttribute("stroke-dashoffset", String(round(layer.dashOffset)));
+  }
+
+  return path;
+}
+
+function createDust(points: Point[], options: ChalkWriterOptions, random: SeededRandom): SVGCircleElement[] {
+  const samples = samplePolyline(points, Math.max(5, options.strokeWidth * 1.6));
+  const circles: SVGCircleElement[] = [];
+
+  for (const point of samples) {
+    if (random.next() > 0.38) {
+      continue;
+    }
+
+    const circle = document.createElementNS(SVG_NS, "circle");
+    const spread = options.strokeWidth * 0.85;
+
+    circle.setAttribute("cx", String(round(point.x + random.range(-spread, spread))));
+    circle.setAttribute("cy", String(round(point.y + random.range(-spread, spread))));
+    circle.setAttribute("r", String(round(random.range(0.18, Math.max(0.25, options.strokeWidth * 0.22)))));
+    circle.setAttribute("fill", options.color);
+    circle.setAttribute("opacity", random.range(0.08, 0.24).toFixed(3));
+    circles.push(circle);
+  }
+
+  return circles;
+}
+
+function randomDashArray(
+  random: SeededRandom,
+  minDash: number,
+  maxDash: number,
+  minGap: number,
+  maxGap: number,
+): string {
+  return [
+    random.range(minDash, maxDash),
+    random.range(minGap, maxGap),
+    random.range(minDash * 0.4, maxDash * 0.75),
+    random.range(minGap, maxGap * 1.6),
+  ]
+    .map(round)
+    .join(" ");
 }
 
 function jitterPoints(points: Point[], amount: number, random: SeededRandom): Point[] {
@@ -107,7 +261,27 @@ function jitterPoints(points: Point[], amount: number, random: SeededRandom): Po
 
 function toPathData(points: Point[]): string {
   const [first, ...rest] = points;
-  return `M ${round(first.x)} ${round(first.y)} ${rest.map((point) => `L ${round(point.x)} ${round(point.y)}`).join(" ")}`;
+
+  if (points.length < 3) {
+    return `M ${round(first.x)} ${round(first.y)} ${rest.map((point) => `L ${round(point.x)} ${round(point.y)}`).join(" ")}`;
+  }
+
+  const commands = [`M ${round(first.x)} ${round(first.y)}`];
+
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const current = points[index];
+    const next = points[index + 1];
+    const mid = {
+      x: (current.x + next.x) / 2,
+      y: (current.y + next.y) / 2,
+    };
+    commands.push(`Q ${round(current.x)} ${round(current.y)} ${round(mid.x)} ${round(mid.y)}`);
+  }
+
+  const last = points[points.length - 1];
+  commands.push(`L ${round(last.x)} ${round(last.y)}`);
+
+  return commands.join(" ");
 }
 
 export function measurePolyline(points: Point[]): number {
@@ -118,6 +292,31 @@ export function measurePolyline(points: Point[]): number {
     length += Math.hypot(current.x - previous.x, current.y - previous.y);
   }
   return length;
+}
+
+function samplePolyline(points: Point[], spacing: number): Point[] {
+  const samples: Point[] = [];
+  let carried = 0;
+
+  for (let index = 1; index < points.length; index += 1) {
+    const start = points[index - 1];
+    const end = points[index];
+    const segmentLength = Math.hypot(end.x - start.x, end.y - start.y);
+    let distance = spacing - carried;
+
+    while (distance < segmentLength) {
+      const ratio = distance / segmentLength;
+      samples.push({
+        x: start.x + (end.x - start.x) * ratio,
+        y: start.y + (end.y - start.y) * ratio,
+      });
+      distance += spacing;
+    }
+
+    carried = segmentLength - (distance - spacing);
+  }
+
+  return samples;
 }
 
 function round(value: number): number {

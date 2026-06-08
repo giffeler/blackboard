@@ -22,10 +22,10 @@ const element = document.querySelector("#board") as HTMLElement;
 const writer = new ChalkWriter(element, {
   fontSize: 48,
   lineHeight: 1.3,
-  strokeWidth: 3,
+  strokeWidth: 4,
   color: "#f2f2e8",
   speed: 80,
-  jitter: 0.6,
+  jitter: 0.9,
   seed: 1234,
 });
 

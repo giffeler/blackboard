@@ -6,7 +6,7 @@ import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer";
 import { createTestOptions } from "./testOptions";
 
 describe("SvgChalkRenderer", () => {
-  it("creates one SVG path per positioned stroke", () => {
+  it("creates masked chalk texture layers per positioned stroke", () => {
     const container = document.createElement("div");
     const renderer = new SvgChalkRenderer(container);
     const options = createTestOptions({
@@ -35,15 +35,19 @@ describe("SvgChalkRenderer", () => {
       new SeededRandom(1),
     );
 
-    const path = container.querySelector("path");
+    const revealPath = container.querySelector("mask path");
+    const visiblePaths = container.querySelectorAll("g[mask] path");
 
     expect(rendered).toHaveLength(1);
+    expect(rendered[0].elements).toHaveLength(1);
+    expect(visiblePaths.length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.querySelector("mask[data-chalk-writer-mask='true']")).not.toBeNull();
     expect(container.querySelector("filter#chalk-writer-texture")).not.toBeNull();
-    expect(path?.getAttribute("d")).toBe("M 0 10 L 5 0 L 10 10");
-    expect(path?.getAttribute("stroke")).toBe("#eeeeee");
-    expect(path?.getAttribute("stroke-width")).toBe("3");
-    expect(path?.style.strokeDashoffset).toBe(String(rendered[0].length));
+    expect(revealPath?.getAttribute("d")).toBe("M 0 10 Q 5 0 7.5 5 L 10 10");
+    expect(revealPath?.getAttribute("stroke")).toBe("white");
+    expect(visiblePaths[0]?.getAttribute("stroke")).toBe("#eeeeee");
+    expect(rendered[0].element.style.strokeDashoffset).toBe(String(rendered[0].length));
   });
 
   it("clears and destroys rendered SVG content", () => {
@@ -71,6 +75,7 @@ describe("SvgChalkRenderer", () => {
 
     renderer.clear();
     expect(container.querySelector("path")).toBeNull();
+    expect(container.querySelector("mask[data-chalk-writer-mask='true']")).toBeNull();
 
     renderer.destroy();
     expect(container.querySelector("svg")).toBeNull();

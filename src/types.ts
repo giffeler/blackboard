@@ -83,6 +83,7 @@ export type PositionedStroke = {
 export type RenderedStroke = {
   stroke: PositionedStroke;
   element: SVGPathElement;
+  elements: SVGPathElement[];
   length: number;
 };
 
