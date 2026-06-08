@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HersheyFontProvider, normalizeHersheyFontData, parseJhfGlyph, StrokeFontProvider } from "../src";
+import { demoFontProvider, HersheyFontProvider, normalizeHersheyFontData, parseJhfGlyph, StrokeFontProvider } from "../src";
 
 describe("font providers", () => {
   it("normalizes Hershey-style tuple stroke data", () => {
@@ -81,5 +81,14 @@ describe("font providers", () => {
 
     expect(provider.getGlyph("a")?.char).toBe("a");
     expect(provider.getGlyph("a")?.advanceWidth).toBe(8);
+  });
+
+  it("provides German uppercase umlauts and sharp s in the demo font", () => {
+    for (const char of ["Ä", "Ö", "Ü", "ä", "ö", "ü", "ẞ", "ß"]) {
+      const glyph = demoFontProvider.getGlyph(char);
+
+      expect(glyph, char).toBeDefined();
+      expect(glyph?.strokes.length, char).toBeGreaterThan(0);
+    }
   });
 });
