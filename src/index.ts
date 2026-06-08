@@ -10,6 +10,7 @@ export { demoFontData, demoFontProvider } from "./font/demoFont";
 export { layoutText, layoutToStrokes } from "./layout/layoutText";
 export { SeededRandom } from "./random/seededRandom";
 export { createTimeline, StrokeScheduler } from "./animation/StrokeScheduler";
+export { addConnectorStrokes } from "./strokes/connectGlyphs";
 export { glyphsToStrokes } from "./strokes/glyphToStrokes";
 export type {
   ChalkWriterOptions,

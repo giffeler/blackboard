@@ -22,6 +22,7 @@ const element = document.querySelector("#board") as HTMLElement;
 const writer = new ChalkWriter(element, {
   fontSize: 48,
   lineHeight: 1.3,
+  letterSpacing: 4,
   strokeWidth: 4,
   color: "#f2f2e8",
   speed: 80,

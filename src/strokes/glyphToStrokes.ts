@@ -16,6 +16,7 @@ export function glyphsToStrokes(layout: LayoutGlyph[]): PositionedStroke[] {
         lineIndex: item.lineIndex,
         charIndex: item.charIndex,
         strokeIndex,
+        kind: "glyph",
         points: stroke.points.map((point) => ({
           x: item.x + point.x * item.scale,
           y: item.y + point.y * item.scale,

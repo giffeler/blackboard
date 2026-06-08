@@ -24,6 +24,7 @@ describe("SvgChalkRenderer", () => {
           lineIndex: 0,
           charIndex: 0,
           strokeIndex: 0,
+          kind: "glyph",
           points: [
             { x: 0, y: 10 },
             { x: 5, y: 0 },
@@ -67,6 +68,7 @@ describe("SvgChalkRenderer", () => {
           lineIndex: 0,
           charIndex: 0,
           strokeIndex: 0,
+          kind: "glyph",
           points: [
             { x: 20, y: 0 },
             { x: 20, y: 48 },
@@ -97,6 +99,7 @@ describe("SvgChalkRenderer", () => {
           lineIndex: 0,
           charIndex: 0,
           strokeIndex: 0,
+          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },

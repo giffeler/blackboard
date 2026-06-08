@@ -3,6 +3,7 @@ import { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontPro
 import { layoutText } from "./layout/layoutText";
 import { SeededRandom } from "./random/seededRandom";
 import { SvgChalkRenderer } from "./render/SvgChalkRenderer";
+import { addConnectorStrokes } from "./strokes/connectGlyphs";
 import { glyphsToStrokes } from "./strokes/glyphToStrokes";
 import type { ChalkWriterOptions, UserChalkWriterOptions } from "./types";
 
@@ -10,8 +11,8 @@ const defaultOptions: ChalkWriterOptions = {
   fontProvider: defaultHersheyTextFontProvider,
   fontSize: 48,
   lineHeight: 1.3,
-  letterSpacing: 1,
-  wordSpacing: 10,
+  letterSpacing: 4,
+  wordSpacing: 14,
   strokeWidth: 4,
   color: "#f2f2e8",
   opacityRange: [0.45, 0.78],
@@ -44,7 +45,7 @@ export class ChalkWriter {
     const renderRandom = new SeededRandom(nextOptions.seed);
     const timingRandom = new SeededRandom(nextOptions.seed);
     const layout = layoutText(text, nextOptions);
-    const strokes = glyphsToStrokes(layout);
+    const strokes = addConnectorStrokes(glyphsToStrokes(layout));
     const rendered = this.renderer.render(strokes, nextOptions, renderRandom);
     const timeline = createTimeline(strokes, nextOptions, timingRandom);
 

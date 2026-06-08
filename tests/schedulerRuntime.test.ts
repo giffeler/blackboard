@@ -17,6 +17,7 @@ describe("StrokeScheduler runtime", () => {
       lineIndex: 0,
       charIndex: 0,
       strokeIndex: 0,
+      kind: "glyph" as const,
       points: [
         { x: 0, y: 0 },
         { x: 10, y: 0 },
