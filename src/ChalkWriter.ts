@@ -1,5 +1,5 @@
 import { StrokeScheduler, createTimeline } from "./animation/StrokeScheduler";
-import { demoFontProvider } from "./font/demoFont";
+import { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontProvider";
 import { layoutText } from "./layout/layoutText";
 import { SeededRandom } from "./random/seededRandom";
 import { SvgChalkRenderer } from "./render/SvgChalkRenderer";
@@ -7,7 +7,7 @@ import { glyphsToStrokes } from "./strokes/glyphToStrokes";
 import type { ChalkWriterOptions, UserChalkWriterOptions } from "./types";
 
 const defaultOptions: ChalkWriterOptions = {
-  fontProvider: demoFontProvider,
+  fontProvider: defaultHersheyTextFontProvider,
   fontSize: 48,
   lineHeight: 1.3,
   letterSpacing: 1,

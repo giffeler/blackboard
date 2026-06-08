@@ -4,7 +4,7 @@ A small TypeScript browser library prototype that writes text stroke by stroke l
 
 ## Status
 
-This is an MVP implementation. It uses an SVG renderer and a small bundled Hershey-style demo font. The font provider is replaceable, so a full Hershey dataset can be added later without changing the public API.
+This is an MVP implementation. It uses an SVG renderer and a bundled HersheyText Script 1-stroke dataset as the default font. The font provider is replaceable, and the older compact demo font remains exported for experiments.
 
 ## Install
 
@@ -35,7 +35,7 @@ writer.clear();
 
 ## Replaceable Font Provider
 
-The default font is only a compact demo font. For Hershey-style JSON stroke data, use the adapter provider:
+The default font is `defaultHersheyTextFontProvider`, built from a real HersheyText Script 1-stroke dataset. For custom Hershey-style JSON stroke data, use the adapter provider:
 
 ```ts
 import { ChalkWriter, HersheyFontProvider } from "chalk-writer";
@@ -91,9 +91,11 @@ npm run demo
 
 ## MVP Limitations
 
-- The bundled font is a compact demo stroke font, not a full Hershey dataset.
-- Lowercase letters currently reuse uppercase glyph shapes.
+- The default bundled font is a real HersheyText Script 1-stroke dataset, but not a complete Unicode font.
+- The exported compact demo font is kept only as a small fallback/example.
+- German umlauts are composed from uppercase glyphs plus accent strokes.
+- Lowercase letters use direct HersheyText glyphs where available, otherwise uppercase fallback.
 - The renderer is SVG-only.
 - Text layout supports explicit line breaks, but not automatic word wrapping or complex text shaping.
-- The Hershey adapter accepts decoded stroke-point JSON and per-character JHF glyph strings, but it does not yet include a complete font dataset.
+- The custom Hershey adapter accepts decoded stroke-point JSON and per-character JHF glyph strings.
 - Chalk texture is intentionally lightweight and uses jitter, opacity variation, pressure variation, and a small SVG displacement filter.

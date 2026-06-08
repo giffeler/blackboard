@@ -1,6 +1,10 @@
 export { ChalkWriter, mergeOptions } from "./ChalkWriter";
 export { HersheyFontProvider, normalizeHersheyFontData, parseJhfGlyph } from "./font/HersheyFontProvider";
 export type { HersheyFontInput, HersheyGlyphInput } from "./font/HersheyFontProvider";
+export { createHersheyTextFontData, HersheyTextFontProvider, parseHersheyTextPath } from "./font/HersheyTextFontProvider";
+export type { HersheyTextFontRecord, HersheyTextGlyphRecord } from "./font/HersheyTextFontProvider";
+export { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontProvider";
+export { hersheyScriptSimplexData } from "./font/hersheyScriptSimplexData";
 export { StrokeFontProvider } from "./font/StrokeFontProvider";
 export { demoFontData, demoFontProvider } from "./font/demoFont";
 export { layoutText, layoutToStrokes } from "./layout/layoutText";

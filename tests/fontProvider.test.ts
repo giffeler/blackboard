@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { demoFontProvider, HersheyFontProvider, normalizeHersheyFontData, parseJhfGlyph, StrokeFontProvider } from "../src";
+import {
+  defaultHersheyTextFontProvider,
+  demoFontProvider,
+  HersheyFontProvider,
+  normalizeHersheyFontData,
+  parseJhfGlyph,
+  StrokeFontProvider,
+} from "../src";
 
 describe("font providers", () => {
   it("normalizes Hershey-style tuple stroke data", () => {
@@ -88,6 +95,16 @@ describe("font providers", () => {
       const glyph = demoFontProvider.getGlyph(char);
 
       expect(glyph, char).toBeDefined();
+      expect(glyph?.strokes.length, char).toBeGreaterThan(0);
+    }
+  });
+
+  it("uses a full HersheyText stroke font as the default provider", () => {
+    for (const char of ["A", "D", "H", "I", "N", "O", "T", "Ä", "Ö", "Ü", "ß", "?", "1"]) {
+      const glyph = defaultHersheyTextFontProvider.getGlyph(char);
+
+      expect(glyph, char).toBeDefined();
+      expect(glyph?.advanceWidth, char).toBeGreaterThan(0);
       expect(glyph?.strokes.length, char).toBeGreaterThan(0);
     }
   });
