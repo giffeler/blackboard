@@ -33,20 +33,22 @@ export class SvgChalkRenderer {
     this.ensureTextureFilter();
 
     return strokes.map((stroke) => {
-      const jittered = jitterPoints(stroke.points, options.jitter, random);
+      const roughened = roughenPoints(stroke.points, options, random);
+      const jittered = jitterPoints(roughened, options.jitter, random);
       const length = measurePolyline(jittered);
       const pressure = random.range(1 - options.pressureVariation, 1 + options.pressureVariation);
       const maskId = `${this.maskPrefix}-${stroke.id}`;
       const group = document.createElementNS(SVG_NS, "g");
       const pathData = toPathData(jittered);
-      const revealPath = this.createRevealMask(maskId, pathData, length, options.strokeWidth);
+      const revealLength = Math.max(length * 2, length + 160);
+      const revealPath = this.createRevealMask(maskId, pathData, revealLength, options.strokeWidth);
       const layers = createChalkLayers(pathData, jittered, options, random, pressure);
 
       group.setAttribute("mask", `url(#${maskId})`);
       group.append(...layers);
       this.group.append(group);
 
-      return { stroke, element: revealPath, elements: [revealPath], length };
+      return { stroke, element: revealPath, elements: [revealPath], length: revealLength };
     });
   }
 
@@ -113,6 +115,8 @@ export class SvgChalkRenderer {
     revealPath.setAttribute("stroke-width", String(Math.max(2, strokeWidth * 3.1)));
     revealPath.setAttribute("stroke-linecap", "round");
     revealPath.setAttribute("stroke-linejoin", "round");
+    revealPath.setAttribute("stroke-dasharray", String(length));
+    revealPath.setAttribute("stroke-dashoffset", String(length));
     revealPath.style.strokeDasharray = `${length}`;
     revealPath.style.strokeDashoffset = `${length}`;
 
@@ -240,6 +244,44 @@ function randomDashArray(
   ]
     .map(round)
     .join(" ");
+}
+
+function roughenPoints(points: Point[], options: ChalkWriterOptions, random: SeededRandom): Point[] {
+  if (options.jitter <= 0 || points.length < 2) {
+    return points.map((point) => ({ ...point }));
+  }
+
+  const roughened: Point[] = [{ ...points[0] }];
+  const spacing = Math.max(5, options.strokeWidth * 2.1);
+  const wobble = Math.max(0.25, options.jitter * 0.95);
+
+  for (let index = 1; index < points.length; index += 1) {
+    const start = points[index - 1];
+    const end = points[index];
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const length = Math.hypot(dx, dy);
+    const segments = Math.max(1, Math.ceil(length / spacing));
+    const normal = length === 0 ? { x: 0, y: 0 } : { x: -dy / length, y: dx / length };
+    const tangent = length === 0 ? { x: 0, y: 0 } : { x: dx / length, y: dy / length };
+    const bow = random.range(-wobble, wobble);
+
+    for (let segment = 1; segment < segments; segment += 1) {
+      const t = segment / segments;
+      const envelope = Math.sin(Math.PI * t);
+      const perpendicularOffset = bow * envelope + random.range(-wobble, wobble) * 0.55;
+      const tangentOffset = random.range(-wobble, wobble) * 0.35;
+
+      roughened.push({
+        x: start.x + dx * t + normal.x * perpendicularOffset + tangent.x * tangentOffset,
+        y: start.y + dy * t + normal.y * perpendicularOffset + tangent.y * tangentOffset,
+      });
+    }
+
+    roughened.push({ ...end });
+  }
+
+  return roughened;
 }
 
 function jitterPoints(points: Point[], amount: number, random: SeededRandom): Point[] {

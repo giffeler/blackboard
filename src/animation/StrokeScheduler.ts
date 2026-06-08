@@ -132,11 +132,13 @@ function animatePaths(
     const dashOffset = `${length * (1 - eased)}`;
 
     for (const path of paths) {
+      path.setAttribute("stroke-dashoffset", dashOffset);
       path.style.strokeDashoffset = dashOffset;
     }
 
     if (progress >= 1) {
       for (const path of paths) {
+        path.setAttribute("stroke-dashoffset", "0");
         path.style.strokeDashoffset = "0";
       }
       done();

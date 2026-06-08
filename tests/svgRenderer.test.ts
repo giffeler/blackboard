@@ -46,8 +46,42 @@ describe("SvgChalkRenderer", () => {
     expect(container.querySelector("filter#chalk-writer-texture")).not.toBeNull();
     expect(revealPath?.getAttribute("d")).toBe("M 0 10 Q 5 0 7.5 5 L 10 10");
     expect(revealPath?.getAttribute("stroke")).toBe("white");
+    expect(revealPath?.getAttribute("stroke-dashoffset")).toBe(String(rendered[0].length));
     expect(visiblePaths[0]?.getAttribute("stroke")).toBe("#eeeeee");
     expect(rendered[0].element.style.strokeDashoffset).toBe(String(rendered[0].length));
+  });
+
+  it("roughens straight two-point strokes when jitter is enabled", () => {
+    const container = document.createElement("div");
+    const renderer = new SvgChalkRenderer(container);
+    const options = createTestOptions({
+      jitter: 0.9,
+      strokeWidth: 4,
+    });
+
+    renderer.render(
+      [
+        {
+          id: 0,
+          char: "I",
+          lineIndex: 0,
+          charIndex: 0,
+          strokeIndex: 0,
+          points: [
+            { x: 20, y: 0 },
+            { x: 20, y: 48 },
+          ],
+        },
+      ],
+      options,
+      new SeededRandom(1234),
+    );
+
+    const revealPath = container.querySelector("mask path");
+    const pathData = revealPath?.getAttribute("d") ?? "";
+
+    expect(pathData).toContain("Q");
+    expect(pathData).not.toBe("M 20 0 L 20 48");
   });
 
   it("clears and destroys rendered SVG content", () => {
