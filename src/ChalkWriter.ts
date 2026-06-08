@@ -1,8 +1,9 @@
 import { StrokeScheduler, createTimeline } from "./animation/StrokeScheduler";
 import { demoFontProvider } from "./font/demoFont";
-import { layoutText, layoutToStrokes } from "./layout/layoutText";
+import { layoutText } from "./layout/layoutText";
 import { SeededRandom } from "./random/seededRandom";
 import { SvgChalkRenderer } from "./render/SvgChalkRenderer";
+import { glyphsToStrokes } from "./strokes/glyphToStrokes";
 import type { ChalkWriterOptions, UserChalkWriterOptions } from "./types";
 
 const defaultOptions: ChalkWriterOptions = {
@@ -43,7 +44,7 @@ export class ChalkWriter {
     const renderRandom = new SeededRandom(nextOptions.seed);
     const timingRandom = new SeededRandom(nextOptions.seed);
     const layout = layoutText(text, nextOptions);
-    const strokes = layoutToStrokes(layout);
+    const strokes = glyphsToStrokes(layout);
     const rendered = this.renderer.render(strokes, nextOptions, renderRandom);
     const timeline = createTimeline(strokes, nextOptions, timingRandom);
 

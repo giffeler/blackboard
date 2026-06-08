@@ -27,6 +27,7 @@ export class StrokeScheduler {
   private timeoutId = 0;
   private runId = 0;
   private cancelled = false;
+  private resolveCurrent: (() => void) | undefined;
 
   play(renderedStrokes: RenderedStroke[], timeline: TimelineEntry[]): Promise<void> {
     this.cancel();
@@ -37,9 +38,17 @@ export class StrokeScheduler {
     const renderedById = new Map(renderedStrokes.map((rendered) => [rendered.stroke.id, rendered]));
 
     return new Promise((resolve) => {
+      const finish = () => {
+        if (this.resolveCurrent === finish) {
+          this.resolveCurrent = undefined;
+        }
+        resolve();
+      };
+      this.resolveCurrent = finish;
+
       const playEntry = (index: number) => {
         if (this.cancelled || runId !== this.runId || index >= timeline.length) {
-          resolve();
+          finish();
           return;
         }
 
@@ -52,7 +61,7 @@ export class StrokeScheduler {
 
         animatePath(rendered.element, rendered.length, entry.duration, () => {
           if (this.cancelled || runId !== this.runId) {
-            resolve();
+            finish();
             return;
           }
 
@@ -77,6 +86,8 @@ export class StrokeScheduler {
       clearTimeout(this.timeoutId);
       this.timeoutId = 0;
     }
+    this.resolveCurrent?.();
+    this.resolveCurrent = undefined;
   }
 }
 

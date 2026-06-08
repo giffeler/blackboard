@@ -33,6 +33,42 @@ await writer.write("Hello world\nwritten in chalk.");
 writer.clear();
 ```
 
+## Replaceable Font Provider
+
+The default font is only a compact demo font. For Hershey-style JSON stroke data, use the adapter provider:
+
+```ts
+import { ChalkWriter, HersheyFontProvider } from "chalk-writer";
+
+const fontProvider = new HersheyFontProvider({
+  metrics: {
+    unitsPerEm: 10,
+    ascender: 8,
+    descender: 2,
+  },
+  glyphs: {
+    A: {
+      width: 8,
+      strokes: [
+        [
+          [1, 9],
+          [4, 1],
+          [7, 9],
+        ],
+        [
+          [2.2, 5.7],
+          [5.8, 5.7],
+        ],
+      ],
+    },
+  },
+});
+
+const writer = new ChalkWriter(element, { fontProvider });
+```
+
+The adapter expects already-decoded stroke points. A raw Hershey command-string decoder can be added later without changing `ChalkWriter`.
+
 ## Scripts
 
 ```sh
@@ -49,4 +85,5 @@ npm run demo
 - Lowercase letters currently reuse uppercase glyph shapes.
 - The renderer is SVG-only.
 - Text layout supports explicit line breaks, but not automatic word wrapping or complex text shaping.
+- The Hershey adapter accepts decoded stroke-point JSON, not raw Hershey command strings.
 - Chalk texture is intentionally lightweight and uses jitter, opacity variation, pressure variation, and a small SVG displacement filter.

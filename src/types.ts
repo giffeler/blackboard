@@ -1,5 +1,3 @@
-import type { StrokeFontProvider } from "./font/StrokeFontProvider";
-
 export type Point = {
   x: number;
   y: number;
@@ -26,6 +24,11 @@ export type StrokeFontData = {
   glyphs: Record<string, Omit<Glyph, "char">>;
 };
 
+export interface FontProvider {
+  getGlyph(char: string): Glyph | undefined;
+  getMetrics(): FontMetrics;
+}
+
 export type PauseOptions = {
   stroke: [number, number];
   character: [number, number];
@@ -34,7 +37,7 @@ export type PauseOptions = {
 };
 
 export type ChalkWriterOptions = {
-  fontProvider: StrokeFontProvider;
+  fontProvider: FontProvider;
   fontSize: number;
   lineHeight: number;
   letterSpacing: number;
@@ -52,7 +55,7 @@ export type ChalkWriterOptions = {
 export type UserChalkWriterOptions = Partial<
   Omit<ChalkWriterOptions, "pauses" | "fontProvider">
 > & {
-  fontProvider?: StrokeFontProvider;
+  fontProvider?: FontProvider;
   pauses?: Partial<PauseOptions>;
 };
 

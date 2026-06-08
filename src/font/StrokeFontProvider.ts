@@ -1,9 +1,4 @@
-import type { FontMetrics, Glyph, StrokeFontData } from "../types";
-
-export interface FontProvider {
-  getGlyph(char: string): Glyph | undefined;
-  getMetrics(): FontMetrics;
-}
+import type { FontMetrics, FontProvider, Glyph, StrokeFontData } from "../types";
 
 export class StrokeFontProvider implements FontProvider {
   private readonly data: StrokeFontData;

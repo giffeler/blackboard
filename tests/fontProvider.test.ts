@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { HersheyFontProvider, normalizeHersheyFontData, StrokeFontProvider } from "../src";
+
+describe("font providers", () => {
+  it("normalizes Hershey-style tuple stroke data", () => {
+    const data = normalizeHersheyFontData({
+      metrics: { unitsPerEm: 20 },
+      glyphs: {
+        A: {
+          width: 12,
+          strokes: [
+            [
+              [0, 10],
+              [6, 0],
+              [12, 10],
+            ],
+          ],
+        },
+      },
+    });
+
+    expect(data.metrics.unitsPerEm).toBe(20);
+    expect(data.metrics.ascender).toBe(8);
+    expect(data.glyphs.A.advanceWidth).toBe(12);
+    expect(data.glyphs.A.strokes[0].points).toEqual([
+      { x: 0, y: 10 },
+      { x: 6, y: 0 },
+      { x: 12, y: 10 },
+    ]);
+  });
+
+  it("adapts normalized Hershey data through the provider interface", () => {
+    const provider = new HersheyFontProvider({
+      glyphs: {
+        x: [
+          [
+            { x: 0, y: 0 },
+            { x: 10, y: 10 },
+          ],
+        ],
+      },
+    });
+
+    const glyph = provider.getGlyph("x");
+
+    expect(glyph?.char).toBe("x");
+    expect(glyph?.advanceWidth).toBe(10);
+    expect(glyph?.strokes).toHaveLength(1);
+  });
+
+  it("falls back to uppercase glyphs for lowercase input", () => {
+    const provider = new StrokeFontProvider({
+      metrics: { unitsPerEm: 10, ascender: 8, descender: 2 },
+      glyphs: {
+        A: {
+          advanceWidth: 8,
+          strokes: [{ points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }],
+        },
+      },
+    });
+
+    expect(provider.getGlyph("a")?.char).toBe("a");
+    expect(provider.getGlyph("a")?.advanceWidth).toBe(8);
+  });
+});
