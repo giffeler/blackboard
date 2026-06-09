@@ -112,3 +112,7 @@ npm run demo
 - Text layout supports explicit line breaks, but not automatic word wrapping or complex text shaping.
 - The custom Hershey adapter accepts decoded stroke-point JSON and per-character JHF glyph strings.
 - Chalk texture is intentionally lightweight and uses jitter, opacity variation, pressure variation, and a small SVG displacement filter.
+
+## License
+
+MIT. The bundled HersheyText-derived stroke font data is noted as public-domain source data in the relevant source file.
