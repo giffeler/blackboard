@@ -22,7 +22,8 @@ const element = document.querySelector("#board") as HTMLElement;
 const writer = new ChalkWriter(element, {
   fontSize: 48,
   lineHeight: 1.3,
-  letterSpacing: 2,
+  letterSpacing: 0,
+  wordSpacing: 7,
   strokeWidth: 4,
   color: "#f2f2e8",
   speed: 80,
@@ -89,6 +90,12 @@ npm run demo
 ```
 
 `npm run demo` starts a Vite dev server for the plain HTML demo.
+
+## Rendering Notes
+
+- The default spacing is tuned for the bundled HersheyText Script font: `letterSpacing: 0` and `wordSpacing: 7`.
+- Glyphs with multiple original substrokes are animated as one writing segment.
+- The SVG renderer keeps visible substrokes separate, but uses one connected linear reveal mask per writing segment for smoother animation.
 
 ## MVP Limitations
 

@@ -42,7 +42,7 @@ export class SvgChalkRenderer {
       const maskId = `${this.maskPrefix}-${stroke.id}`;
       const group = document.createElementNS(SVG_NS, "g");
       const pathData = toMultiPathData(visibleSubStrokes);
-      const revealPathData = toPathData(revealPoints);
+      const revealPathData = toLinearPathData(revealPoints);
       const revealLength = Math.max(length * 2, length + 160);
       const revealPath = this.createRevealMask(maskId, revealPathData, revealLength, options.strokeWidth);
       const layers = createChalkLayers(pathData, visibleSubStrokes, options, random, pressure);
@@ -334,6 +334,11 @@ function toPathData(points: Point[]): string {
 
 function toMultiPathData(subStrokes: Point[][]): string {
   return subStrokes.map(toPathData).join(" ");
+}
+
+function toLinearPathData(points: Point[]): string {
+  const [first, ...rest] = points;
+  return `M ${round(first.x)} ${round(first.y)} ${rest.map((point) => `L ${round(point.x)} ${round(point.y)}`).join(" ")}`;
 }
 
 function getVisibleSubStrokes(stroke: PositionedStroke): Point[][] {

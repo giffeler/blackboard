@@ -45,7 +45,7 @@ describe("SvgChalkRenderer", () => {
     expect(container.querySelector("svg")).not.toBeNull();
     expect(container.querySelector("mask[data-chalk-writer-mask='true']")).not.toBeNull();
     expect(container.querySelector("filter#chalk-writer-texture")).not.toBeNull();
-    expect(revealPath?.getAttribute("d")).toBe("M 0 10 Q 5 0 7.5 5 L 10 10");
+    expect(revealPath?.getAttribute("d")).toBe("M 0 10 L 5 0 L 10 10");
     expect(revealPath?.getAttribute("stroke")).toBe("white");
     expect(revealPath?.getAttribute("stroke-dashoffset")).toBe(String(rendered[0].length));
     expect(visiblePaths[0]?.getAttribute("stroke")).toBe("#eeeeee");
@@ -79,11 +79,57 @@ describe("SvgChalkRenderer", () => {
       new SeededRandom(1234),
     );
 
-    const revealPath = container.querySelector("mask path");
-    const pathData = revealPath?.getAttribute("d") ?? "";
+    const visiblePath = container.querySelector("g[mask] path");
+    const pathData = visiblePath?.getAttribute("d") ?? "";
 
     expect(pathData).toContain("Q");
     expect(pathData).not.toBe("M 20 0 L 20 48");
+  });
+
+  it("renders grouped substrokes visibly separate while using one connected reveal mask", () => {
+    const container = document.createElement("div");
+    const renderer = new SvgChalkRenderer(container);
+    const options = createTestOptions({
+      jitter: 0,
+      pressureVariation: 0,
+    });
+
+    renderer.render(
+      [
+        {
+          id: 0,
+          char: "H",
+          lineIndex: 0,
+          charIndex: 0,
+          strokeIndex: 0,
+          kind: "glyph",
+          points: [
+            { x: 0, y: 0 },
+            { x: 0, y: 10 },
+            { x: 8, y: 0 },
+            { x: 8, y: 10 },
+          ],
+          subStrokes: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 10 },
+            ],
+            [
+              { x: 8, y: 0 },
+              { x: 8, y: 10 },
+            ],
+          ],
+        },
+      ],
+      options,
+      new SeededRandom(2),
+    );
+
+    const revealPathData = container.querySelector("mask path")?.getAttribute("d");
+    const visiblePathData = container.querySelector("g[mask] path")?.getAttribute("d");
+
+    expect(revealPathData).toBe("M 0 0 L 0 10 L 8 0 L 8 10");
+    expect(visiblePathData).toBe("M 0 0 L 0 10 M 8 0 L 8 10");
   });
 
   it("clears and destroys rendered SVG content", () => {
