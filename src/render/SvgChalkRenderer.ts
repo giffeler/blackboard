@@ -19,6 +19,7 @@ export class SvgChalkRenderer {
 
     this.svg.setAttribute("class", "chalk-writer-svg");
     this.svg.setAttribute("aria-hidden", "true");
+    this.svg.setAttribute("preserveAspectRatio", "xMinYMin meet");
     this.svg.style.display = "block";
     this.svg.style.width = "100%";
     this.svg.style.height = "100%";
@@ -29,6 +30,7 @@ export class SvgChalkRenderer {
   }
 
   render(strokes: PositionedStroke[], options: ChalkWriterOptions, random: SeededRandom): RenderedStroke[] {
+    this.syncViewport();
     this.clear();
     this.ensureTextureFilter();
 
@@ -67,6 +69,15 @@ export class SvgChalkRenderer {
 
   destroy(): void {
     this.svg.remove();
+  }
+
+  private syncViewport(): void {
+    const svgBox = this.svg.getBoundingClientRect();
+    const containerBox = this.container.getBoundingClientRect();
+    const width = resolveViewportSize(svgBox.width, containerBox.width, 800);
+    const height = resolveViewportSize(svgBox.height, containerBox.height, 400);
+
+    this.svg.setAttribute("viewBox", `0 0 ${round(width)} ${round(height)}`);
   }
 
   private ensureTextureFilter(): void {
@@ -386,4 +397,16 @@ function samplePolyline(points: Point[], spacing: number): Point[] {
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function resolveViewportSize(primary: number, fallback: number, defaultSize: number): number {
+  if (Number.isFinite(primary) && primary > 0) {
+    return primary;
+  }
+
+  if (Number.isFinite(fallback) && fallback > 0) {
+    return fallback;
+  }
+
+  return defaultSize;
 }

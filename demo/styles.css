@@ -30,7 +30,7 @@ body {
 .board {
   position: relative;
   min-height: 100%;
-  padding: 48px;
+  padding: clamp(24px, 5vw, 48px);
   overflow: hidden;
   border: 14px solid #8a673f;
   background:
@@ -78,6 +78,7 @@ label {
 
 textarea,
 input,
+select,
 button {
   width: 100%;
   border: 1px solid rgb(255 255 255 / 0.16);
@@ -88,7 +89,8 @@ button {
 }
 
 textarea,
-input {
+input,
+select {
   padding: 8px 10px;
 }
 

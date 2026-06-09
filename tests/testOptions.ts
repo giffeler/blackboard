@@ -13,6 +13,8 @@ export function createTestOptions(overrides: Partial<ChalkWriterOptions> = {}): 
     speed: 100,
     jitter: 0.5,
     pressureVariation: 0.1,
+    resizeMode: "scale",
+    resizeDebounceMs: 120,
     pauses: {
       stroke: [10, 10],
       character: [20, 20],

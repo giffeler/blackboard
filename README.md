@@ -28,6 +28,7 @@ const writer = new ChalkWriter(element, {
   color: "#f2f2e8",
   speed: 80,
   jitter: 0.9,
+  resizeMode: "scale",
   seed: 1234,
 });
 
@@ -96,6 +97,10 @@ npm run demo
 - The default spacing is tuned for the bundled HersheyText Script font: `letterSpacing: 0` and `wordSpacing: 7`.
 - Glyphs with multiple original substrokes are animated as one writing segment.
 - The SVG renderer keeps visible substrokes separate, but uses one connected linear reveal mask per writing segment for smoother animation.
+- The SVG renderer sets a responsive `viewBox` when text is written, so the completed writing scales proportionally with the board after browser resize.
+- `fontSize`, `strokeWidth`, and `jitter` define the initial design scale; later SVG resizing scales those values visually instead of recalculating layout.
+- Set `resizeMode: "relayout"` to re-render completed text after container resize. This recalculates `fontSize`, `strokeWidth`, `jitter`, and spacing from the original write size.
+- `resizeMode: "scale"` remains the default because it preserves the completed animation state without recalculating layout.
 
 ## MVP Limitations
 

@@ -21,6 +21,7 @@ export type {
   Point,
   PositionedStroke,
   RenderedStroke,
+  ResizeMode,
   Stroke,
   StrokeFontData,
   TimelineEntry,

@@ -36,6 +36,8 @@ export type PauseOptions = {
   line: [number, number];
 };
 
+export type ResizeMode = "scale" | "relayout";
+
 export type ChalkWriterOptions = {
   fontProvider: FontProvider;
   fontSize: number;
@@ -49,6 +51,8 @@ export type ChalkWriterOptions = {
   jitter: number;
   pressureVariation: number;
   pauses: PauseOptions;
+  resizeMode: ResizeMode;
+  resizeDebounceMs: number;
   seed?: number;
 };
 

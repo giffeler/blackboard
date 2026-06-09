@@ -1,4 +1,5 @@
 import { ChalkWriter } from "../src";
+import type { ResizeMode } from "../src";
 
 const board = document.querySelector<HTMLElement>("#board");
 const form = document.querySelector<HTMLFormElement>("#controls");
@@ -34,6 +35,7 @@ function getOptions() {
     color: getInput("color").value,
     speed: Number(getInput("speed").value),
     jitter: Number(getInput("jitter").value),
+    resizeMode: getSelect("resizeMode").value as ResizeMode,
     seed: Number(getInput("seed").value),
   };
 }
@@ -45,4 +47,13 @@ function getInput(id: string): HTMLInputElement & HTMLTextAreaElement {
   }
 
   return input as HTMLInputElement & HTMLTextAreaElement;
+}
+
+function getSelect(id: string): HTMLSelectElement {
+  const select = document.getElementById(id);
+  if (!(select instanceof HTMLSelectElement)) {
+    throw new Error(`Missing select: ${id}`);
+  }
+
+  return select;
 }

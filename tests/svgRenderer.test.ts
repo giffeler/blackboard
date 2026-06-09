@@ -6,6 +6,66 @@ import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer";
 import { createTestOptions } from "./testOptions";
 
 describe("SvgChalkRenderer", () => {
+  it("sets a responsive viewBox from the rendered SVG size", () => {
+    const container = document.createElement("div");
+    const renderer = new SvgChalkRenderer(container);
+    const options = createTestOptions();
+    const svg = container.querySelector("svg");
+
+    mockBox(svg, 1000, 500);
+    mockBox(container, 900, 450);
+
+    renderer.render(
+      [
+        {
+          id: 0,
+          char: "I",
+          lineIndex: 0,
+          charIndex: 0,
+          strokeIndex: 0,
+          kind: "glyph",
+          points: [
+            { x: 0, y: 0 },
+            { x: 0, y: 10 },
+          ],
+        },
+      ],
+      options,
+      new SeededRandom(1),
+    );
+
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 1000 500");
+    expect(svg?.getAttribute("preserveAspectRatio")).toBe("xMinYMin meet");
+  });
+
+  it("uses a stable fallback viewBox when no layout size is available", () => {
+    const container = document.createElement("div");
+    const renderer = new SvgChalkRenderer(container);
+    const options = createTestOptions();
+    const svg = container.querySelector("svg");
+
+    renderer.render(
+      [
+        {
+          id: 0,
+          char: "I",
+          lineIndex: 0,
+          charIndex: 0,
+          strokeIndex: 0,
+          kind: "glyph",
+          points: [
+            { x: 0, y: 0 },
+            { x: 0, y: 10 },
+          ],
+        },
+      ],
+      options,
+      new SeededRandom(1),
+    );
+
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 800 400");
+  });
+
   it("creates masked chalk texture layers per positioned stroke", () => {
     const container = document.createElement("div");
     const renderer = new SvgChalkRenderer(container);
@@ -164,3 +224,22 @@ describe("SvgChalkRenderer", () => {
     expect(container.querySelector("svg")).toBeNull();
   });
 });
+
+function mockBox(element: Element | null, width: number, height: number): void {
+  if (!element) {
+    throw new Error("Cannot mock missing element.");
+  }
+
+  element.getBoundingClientRect = () =>
+    ({
+      x: 0,
+      y: 0,
+      width,
+      height,
+      top: 0,
+      right: width,
+      bottom: height,
+      left: 0,
+      toJSON: () => ({}),
+    }) as DOMRect;
+}
