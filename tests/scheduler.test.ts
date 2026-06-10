@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { createTimeline, layoutText, layoutToStrokes, SeededRandom } from "../src";
+import type { Point, PositionedStroke } from "../src";
+import { createTestOptions } from "./testOptions";
+
+describe("createTimeline", () => {
+  it("creates deterministic durations and pauses for a seed", () => {
+    const options = createTestOptions();
+    const strokes = layoutToStrokes(layoutText("AB", options));
+
+    const first = createTimeline(strokes, options, new SeededRandom(456));
+    const second = createTimeline(strokes, options, new SeededRandom(456));
+
+    expect(first).toEqual(second);
+    expect(first.every((entry) => entry.duration > 0)).toBe(true);
+  });
+
+  it("uses word pauses when a rendered space separates strokes", () => {
+    const options = createTestOptions();
+    const strokes = layoutToStrokes(layoutText("A B", options));
+    const timeline = createTimeline(strokes, options, new SeededRandom(1));
+    const lastAStrokeIndex = timeline.findLastIndex((entry) => entry.stroke.char === "A");
+
+    expect(timeline[lastAStrokeIndex].pauseAfter).toBe(50);
+  });
+
+  it("uses line pauses between lines", () => {
+    const options = createTestOptions();
+    const strokes = layoutToStrokes(layoutText("A\nB", options));
+    const timeline = createTimeline(strokes, options, new SeededRandom(1));
+    const lastAStrokeIndex = timeline.findLastIndex((entry) => entry.stroke.char === "A");
+
+    expect(timeline[lastAStrokeIndex].pauseAfter).toBe(90);
+  });
+
+  it("does not pause after very short strokes within the same character", () => {
+    const options = createTestOptions();
+    const strokes = [
+      makeStroke(1, "A", 0, [[0, 0], [2, 0]]),
+      makeStroke(2, "A", 0, [[2, 0], [12, 0]]),
+    ];
+    const timeline = createTimeline(strokes, options, new SeededRandom(1));
+
+    expect(timeline[0].pauseAfter).toBe(0);
+  });
+
+  it("keeps close character transitions nearly continuous", () => {
+    const options = createTestOptions();
+    const strokes = [
+      makeStroke(1, "A", 0, [[0, 0], [20, 0]]),
+      makeStroke(2, "B", 1, [[22, 0], [42, 0]]),
+    ];
+    const timeline = createTimeline(strokes, options, new SeededRandom(1));
+
+    expect(timeline[0].pauseAfter).toBeLessThanOrEqual(5);
+  });
+
+  it("does not pause between adjacent characters when character pauses are disabled", () => {
+    const options = createTestOptions({
+      pauses: {
+        character: [0, 0],
+      },
+    });
+    const strokes = [
+      makeStroke(1, "A", 0, [[0, 0], [20, 0]]),
+      makeStroke(2, "B", 1, [[40, 0], [60, 0]]),
+    ];
+    const timeline = createTimeline(strokes, options, new SeededRandom(1));
+
+    expect(timeline[0].pauseAfter).toBe(0);
+  });
+
+  it("keeps explicit character pauses available for custom timing", () => {
+    const options = createTestOptions({
+      pauses: {
+        character: [20, 20],
+      },
+    });
+    const strokes = [
+      makeStroke(1, "A", 0, [[0, 0], [20, 0]]),
+      makeStroke(2, "B", 1, [[40, 0], [60, 0]]),
+    ];
+    const timeline = createTimeline(strokes, options, new SeededRandom(1));
+
+    expect(timeline[0].pauseAfter).toBeGreaterThan(0);
+  });
+});
+
+function makeStroke(
+  id: number,
+  char: string,
+  charIndex: number,
+  points: Array<[number, number]>,
+): PositionedStroke {
+  return {
+    id,
+    char,
+    lineIndex: 0,
+    charIndex,
+    strokeIndex: id,
+    kind: "glyph",
+    points: points.map(([x, y]): Point => ({ x, y })),
+  };
+}

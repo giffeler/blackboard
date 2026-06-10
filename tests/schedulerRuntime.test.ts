@@ -1,0 +1,83 @@
+// @vitest-environment happy-dom
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { StrokeScheduler, type RenderedStroke, type TimelineEntry } from "../src";
+
+describe("StrokeScheduler runtime", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("resolves an active play promise when cancelled", async () => {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const scheduler = new StrokeScheduler();
+    const stroke = {
+      id: 0,
+      char: "A",
+      lineIndex: 0,
+      charIndex: 0,
+      strokeIndex: 0,
+      kind: "glyph" as const,
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+      ],
+    };
+    const rendered: RenderedStroke[] = [{ stroke, element: path, elements: [path], length: 10 }];
+    const timeline: TimelineEntry[] = [{ stroke, duration: 1000, pauseAfter: 0, opacity: 1 }];
+
+    const promise = scheduler.play(rendered, timeline);
+    scheduler.cancel();
+
+    await expect(promise).resolves.toBeUndefined();
+  });
+
+  it("overlaps adjacent zero-pause characters in one continuous playback loop", async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+    const firstPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const secondPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const scheduler = new StrokeScheduler();
+    const firstStroke = makeStroke(0, "A", 0);
+    const secondStroke = makeStroke(1, "B", 1);
+    const rendered: RenderedStroke[] = [
+      { stroke: firstStroke, element: firstPath, elements: [firstPath], length: 100 },
+      { stroke: secondStroke, element: secondPath, elements: [secondPath], length: 100 },
+    ];
+    const timeline: TimelineEntry[] = [
+      { stroke: firstStroke, duration: 100, pauseAfter: 0, opacity: 1 },
+      { stroke: secondStroke, duration: 100, pauseAfter: 0, opacity: 1 },
+    ];
+
+    const promise = scheduler.play(rendered, timeline);
+    callbacks[0](100);
+
+    expect(firstPath.getAttribute("stroke-dashoffset")).toBe("0");
+    expect(Number(secondPath.getAttribute("stroke-dashoffset"))).toBeLessThan(100);
+    expect(Number(secondPath.getAttribute("stroke-dashoffset"))).toBeGreaterThan(0);
+
+    scheduler.cancel();
+    await expect(promise).resolves.toBeUndefined();
+  });
+});
+
+function makeStroke(id: number, char: string, charIndex: number) {
+  return {
+    id,
+    char,
+    lineIndex: 0,
+    charIndex,
+    strokeIndex: 0,
+    kind: "glyph" as const,
+    points: [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ],
+  };
+}
