@@ -4,6 +4,14 @@ Chalk Writer is a small browser-side TypeScript library that animates text as if
 
 It renders stroke-font glyphs into SVG, reveals them stroke by stroke, and adds lightweight chalk texture through seeded jitter, opacity variation, pressure variation, dash gaps, and dust particles.
 
+## Demo
+
+<p align="center">
+  <a href="./blackboard.mp4">
+    <img src="./blackboard-preview.jpg" width="400" alt="Chalk Writer demo video preview">
+  </a>
+</p>
+
 ## Features
 
 - Framework-independent browser API
