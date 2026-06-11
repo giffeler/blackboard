@@ -2,6 +2,7 @@ import type { ChalkWriterOptions, Point, PositionedStroke, RenderedStroke } from
 import { SeededRandom } from "../random/seededRandom";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+const tightLoopGlyphs = new Set(["b", "f", "h", "k", "l", "t"]);
 let rendererId = 0;
 
 export class SvgChalkRenderer {
@@ -46,7 +47,12 @@ export class SvgChalkRenderer {
       const pathData = toMultiPathData(visibleSubStrokes);
       const revealPathData = toLinearPathData(revealPoints);
       const revealLength = length + getRevealPadding(options.strokeWidth);
-      const revealPath = this.createRevealMask(maskId, revealPathData, revealLength, options.strokeWidth);
+      const revealPath = this.createRevealMask(
+        maskId,
+        revealPathData,
+        revealLength,
+        getRevealMaskWidth(stroke.char, options.strokeWidth),
+      );
       const layers = createChalkLayers(pathData, visibleSubStrokes, options, random, pressure);
 
       group.setAttribute("mask", `url(#${maskId})`);
@@ -110,7 +116,7 @@ export class SvgChalkRenderer {
     maskId: string,
     pathData: string,
     length: number,
-    strokeWidth: number,
+    revealStrokeWidth: number,
   ): SVGPathElement {
     const mask = document.createElementNS(SVG_NS, "mask");
     const revealPath = document.createElementNS(SVG_NS, "path");
@@ -126,7 +132,7 @@ export class SvgChalkRenderer {
     revealPath.setAttribute("d", pathData);
     revealPath.setAttribute("fill", "none");
     revealPath.setAttribute("stroke", "white");
-    revealPath.setAttribute("stroke-width", String(Math.max(2, strokeWidth * 3.1)));
+    revealPath.setAttribute("stroke-width", String(revealStrokeWidth));
     revealPath.setAttribute("stroke-linecap", "round");
     revealPath.setAttribute("stroke-linejoin", "round");
     revealPath.setAttribute("stroke-dasharray", String(length));
@@ -362,6 +368,11 @@ function connectSubStrokes(subStrokes: Point[][]): Point[] {
 
 function getRevealPadding(strokeWidth: number): number {
   return Math.max(2, strokeWidth * 2);
+}
+
+function getRevealMaskWidth(char: string, strokeWidth: number): number {
+  const multiplier = tightLoopGlyphs.has(char) ? 1.6 : 2;
+  return Math.max(2, strokeWidth * multiplier);
 }
 
 export function measurePolyline(points: Point[]): number {

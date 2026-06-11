@@ -144,6 +144,20 @@ describe("SvgChalkRenderer", () => {
     expect(container.querySelector("mask path")?.getAttribute("stroke-dasharray")).toBe("14");
   });
 
+  it("uses narrow reveal masks for tight loop glyphs", () => {
+    const tightLoopGlyphs = ["b", "f", "h", "k", "l", "t"];
+
+    for (const char of tightLoopGlyphs) {
+      expect(renderRevealStrokeWidth(char, 4), char).toBe("6.4");
+    }
+  });
+
+  it("uses a moderately wider reveal mask for other glyphs", () => {
+    for (const char of ["a", "e", "o"]) {
+      expect(renderRevealStrokeWidth(char, 4), char).toBe("8");
+    }
+  });
+
   it("roughens straight two-point strokes when jitter is enabled", () => {
     const container = document.createElement("div");
     const renderer = new SvgChalkRenderer(container);
@@ -274,4 +288,35 @@ function mockBox(element: Element | null, width: number, height: number): void {
       left: 0,
       toJSON: () => ({}),
     }) as DOMRect;
+}
+
+function renderRevealStrokeWidth(char: string, strokeWidth: number): string | null {
+  const container = document.createElement("div");
+  const renderer = new SvgChalkRenderer(container);
+  const options = createTestOptions({
+    jitter: 0,
+    strokeWidth,
+    pressureVariation: 0,
+  });
+
+  renderer.render(
+    [
+      {
+        id: 0,
+        char,
+        lineIndex: 0,
+        charIndex: 0,
+        strokeIndex: 0,
+        kind: "glyph",
+        points: [
+          { x: 0, y: 0 },
+          { x: 10, y: 0 },
+        ],
+      },
+    ],
+    options,
+    new SeededRandom(1),
+  );
+
+  return container.querySelector("mask path")?.getAttribute("stroke-width") ?? null;
 }
