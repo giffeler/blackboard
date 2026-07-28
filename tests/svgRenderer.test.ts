@@ -104,12 +104,44 @@ describe("SvgChalkRenderer", () => {
     expect(visiblePaths.length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector("svg")).not.toBeNull();
     expect(container.querySelector("mask[data-chalk-writer-mask='true']")).not.toBeNull();
-    expect(container.querySelector("filter#chalk-writer-texture")).not.toBeNull();
+    expect(container.querySelector("filter[data-chalk-writer-filter='true']")).not.toBeNull();
     expect(revealPath?.getAttribute("d")).toBe("M 0 10 L 5 0 L 10 10");
     expect(revealPath?.getAttribute("stroke")).toBe("white");
     expect(revealPath?.getAttribute("stroke-dashoffset")).toBe(String(rendered[0].length));
     expect(visiblePaths[0]?.getAttribute("stroke")).toBe("#eeeeee");
     expect(rendered[0].element.style.strokeDashoffset).toBe(String(rendered[0].length));
+  });
+
+  it("uses instance-specific texture filter ids", () => {
+    const firstContainer = document.createElement("div");
+    const secondContainer = document.createElement("div");
+    const options = createTestOptions({ jitter: 0 });
+    const stroke = {
+      id: 0,
+      char: "I",
+      lineIndex: 0,
+      charIndex: 0,
+      strokeIndex: 0,
+      kind: "glyph" as const,
+      points: [
+        { x: 0, y: 0 },
+        { x: 0, y: 10 },
+      ],
+    };
+
+    new SvgChalkRenderer(firstContainer).render([stroke], options, new SeededRandom(1));
+    new SvgChalkRenderer(secondContainer).render([stroke], options, new SeededRandom(1));
+
+    const firstFilter = firstContainer.querySelector("filter");
+    const secondFilter = secondContainer.querySelector("filter");
+    const firstFilteredPath = firstContainer.querySelector("path[filter]");
+    const secondFilteredPath = secondContainer.querySelector("path[filter]");
+
+    expect(firstFilter?.id).toBeTruthy();
+    expect(secondFilter?.id).toBeTruthy();
+    expect(firstFilter?.id).not.toBe(secondFilter?.id);
+    expect(firstFilteredPath?.getAttribute("filter")).toBe(`url(#${firstFilter?.id})`);
+    expect(secondFilteredPath?.getAttribute("filter")).toBe(`url(#${secondFilter?.id})`);
   });
 
   it("keeps reveal masks close to the visible path length", () => {

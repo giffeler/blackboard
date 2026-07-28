@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glyphsToStrokes, layoutText } from "../src";
+import { glyphsToStrokes, layoutText, StrokeFontProvider } from "../src";
 import { createTestOptions } from "./testOptions";
 
 describe("glyphsToStrokes", () => {
@@ -54,5 +54,20 @@ describe("glyphsToStrokes", () => {
     const strokes = glyphsToStrokes(layoutText("HELLO", options));
 
     expect(strokes.every((stroke) => stroke.kind === "glyph")).toBe(true);
+  });
+
+  it("rejects non-finite custom stroke coordinates", () => {
+    const fontProvider = new StrokeFontProvider({
+      metrics: { unitsPerEm: 10, ascender: 8, descender: 2 },
+      glyphs: {
+        X: {
+          advanceWidth: 8,
+          strokes: [{ points: [{ x: Number.NaN, y: 0 }, { x: 1, y: 1 }] }],
+        },
+      },
+    });
+    const layout = layoutText("X", createTestOptions({ fontProvider }));
+
+    expect(() => glyphsToStrokes(layout)).toThrow(/non-finite stroke coordinate/);
   });
 });

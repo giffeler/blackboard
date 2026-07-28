@@ -75,6 +75,9 @@ writer.destroy();
 ```
 
 The target element should have a stable width and height. Chalk Writer inserts an SVG into that element and sizes it to fill the container.
+The generated SVG is decorative (`aria-hidden`). If the written text conveys information, give the
+container an accessible name and update it alongside `write()`, for example with `role="img"` and
+`aria-label`.
 
 ## API
 
@@ -94,7 +97,8 @@ writer.destroy();
 - `setOptions(options)`: updates default options for future writes.
 - `cancel()`: stops the current animation without removing rendered SVG content.
 - `clear()`: cancels animation and removes the current rendered text.
-- `destroy()`: disconnects observers and removes the generated SVG.
+- `destroy()`: disconnects observers and permanently removes the generated SVG. Further calls to
+  `write()` or `setOptions()` throw an error.
 
 ## Options
 
@@ -118,6 +122,10 @@ writer.destroy();
 | `resizeMode` | `"scale"` | `"scale"` preserves the completed SVG; `"relayout"` recalculates layout after resize. |
 | `resizeDebounceMs` | `120` | Debounce used by relayout mode. |
 | `seed` | `undefined` | Optional seed for deterministic jitter and timing variation. |
+
+Numeric options and ranges are validated before rendering. Sizes and speed must be positive,
+opacity must stay between `0` and `1`, pause values must be non-negative, and each range must be
+ordered from minimum to maximum.
 
 ## Custom Fonts
 
@@ -165,17 +173,22 @@ const fontProvider = new HersheyFontProvider({
 
 ## Development
 
+Development requires Node.js `^20.19.0` or `>=22.12.0` because the demo uses Vite 8.
+
 ```sh
-npm run build
-npm test
+npm ci
+npm run check
 npm run demo
 ```
 
-`npm run demo` starts a Vite dev server for the plain HTML demo.
+`npm run check` builds the library, runs the test suite, builds the production demo, verifies the
+ESM entry point, and checks the npm package contents. `npm run demo` starts a Vite dev server for
+the plain HTML demo.
 
 ## Limitations
 
-- The bundled font covers the included HersheyText Script glyphs, not full Unicode.
+- The bundled font covers the included HersheyText Script glyphs, not full Unicode. Custom providers
+  can supply additional single-code-point glyphs.
 - Missing glyphs are skipped with fallback spacing; no synthetic umlaut or uppercase fallback is generated.
 - Rendering is SVG-only.
 - Layout supports explicit line breaks, but not automatic word wrapping, ligatures, RTL scripts, or complex text shaping.

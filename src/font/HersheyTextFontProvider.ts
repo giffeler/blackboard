@@ -1,5 +1,5 @@
-import type { Point, Stroke, StrokeFontData } from "../types";
-import { StrokeFontProvider } from "./StrokeFontProvider";
+import type { Point, Stroke, StrokeFontData } from "../types.js";
+import { StrokeFontProvider } from "./StrokeFontProvider.js";
 
 export type HersheyTextGlyphRecord = {
   d?: string;

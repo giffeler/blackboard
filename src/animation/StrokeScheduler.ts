@@ -1,6 +1,11 @@
-import type { ChalkWriterOptions, PositionedStroke, RenderedStroke, TimelineEntry } from "../types";
-import { SeededRandom } from "../random/seededRandom";
-import { measurePolyline } from "../render/SvgChalkRenderer";
+import type {
+  ChalkWriterOptions,
+  PositionedStroke,
+  RenderedStroke,
+  TimelineEntry,
+} from "../types.js";
+import { SeededRandom } from "../random/seededRandom.js";
+import { measurePolyline } from "../render/SvgChalkRenderer.js";
 
 export function createTimeline(
   strokes: PositionedStroke[],

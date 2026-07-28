@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ChalkWriter, StrokeFontProvider } from "../src";
+import { ChalkWriter, mergeOptions, StrokeFontProvider } from "../src";
+import { createTestOptions } from "./testOptions";
 
 describe("ChalkWriter", () => {
   afterEach(() => {
@@ -66,6 +67,90 @@ describe("ChalkWriter", () => {
     expect(container.querySelector("g[mask] path")?.getAttribute("d")).toBe("M 0 0 L 0 10");
     expect(container.querySelector("g[mask] path")?.getAttribute("stroke-width")).toBe("1");
   });
+
+  it("keeps a replacement write active when the cancelled write resolves", async () => {
+    vi.useFakeTimers();
+    let resizeCallback: ResizeObserverCallback | undefined;
+    class TestResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        resizeCallback = callback;
+      }
+
+      observe(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal("ResizeObserver", TestResizeObserver);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+    const container = document.createElement("div");
+    mockBox(container, 1000, 500);
+    const writer = new ChalkWriter(container, {
+      fontProvider: createTestFontProvider(),
+      fontSize: 20,
+      strokeWidth: 2,
+      jitter: 0,
+      pressureVariation: 0,
+      resizeMode: "relayout",
+      resizeDebounceMs: 20,
+      seed: 1,
+    });
+
+    const firstWrite = writer.write("I");
+    const secondWrite = writer.write("II");
+    await firstWrite;
+
+    mockBox(container, 500, 250);
+    resizeCallback?.([], {} as ResizeObserver);
+    await vi.advanceTimersByTimeAsync(20);
+
+    const revealPaths = container.querySelectorAll<SVGPathElement>(
+      "mask[data-chalk-writer-mask='true'] path",
+    );
+    expect(revealPaths).toHaveLength(2);
+    expect(Array.from(revealPaths).every((path) => path.style.strokeDashoffset !== "0")).toBe(true);
+
+    writer.cancel();
+    await secondWrite;
+    writer.destroy();
+  });
+
+  it("rejects use after destroy while keeping destroy idempotent", async () => {
+    const container = document.createElement("div");
+    const writer = new ChalkWriter(container);
+
+    writer.destroy();
+
+    expect(() => writer.destroy()).not.toThrow();
+    expect(() => writer.setOptions({ speed: 100 })).toThrow(/after destroy/);
+    await expect(writer.write("text")).rejects.toThrow(/after destroy/);
+  });
+});
+
+describe("mergeOptions", () => {
+  it("defensively copies option ranges", () => {
+    const opacityRange: [number, number] = [0.2, 0.8];
+    const characterPause: [number, number] = [10, 20];
+    const merged = mergeOptions(createTestOptions(), {
+      opacityRange,
+      pauses: { character: characterPause },
+    });
+
+    opacityRange[0] = 0.7;
+    characterPause[0] = 99;
+
+    expect(merged.opacityRange).toEqual([0.2, 0.8]);
+    expect(merged.pauses.character).toEqual([10, 20]);
+  });
+
+  it("rejects invalid numeric ranges before rendering", () => {
+    const options = createTestOptions();
+
+    expect(() => mergeOptions(options, { speed: 0 })).toThrow(/speed/);
+    expect(() => mergeOptions(options, { opacityRange: [0.9, 0.2] })).toThrow(/opacityRange/);
+    expect(() => mergeOptions(options, { pressureVariation: 1.1 })).toThrow(/pressureVariation/);
+    expect(() => mergeOptions(options, { pauses: { word: [-1, 10] } })).toThrow(/pauses\.word/);
+  });
 });
 
 function mockBox(element: Element, width: number, height: number): void {
@@ -81,4 +166,16 @@ function mockBox(element: Element, width: number, height: number): void {
       left: 0,
       toJSON: () => ({}),
     }) as DOMRect;
+}
+
+function createTestFontProvider(): StrokeFontProvider {
+  return new StrokeFontProvider({
+    metrics: { unitsPerEm: 10, ascender: 8, descender: 2 },
+    glyphs: {
+      I: {
+        advanceWidth: 4,
+        strokes: [{ points: [{ x: 0, y: 0 }, { x: 0, y: 10 }] }],
+      },
+    },
+  });
 }

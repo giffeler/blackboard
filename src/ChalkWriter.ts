@@ -1,10 +1,14 @@
-import { StrokeScheduler, createTimeline } from "./animation/StrokeScheduler";
-import { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontProvider";
-import { layoutText } from "./layout/layoutText";
-import { SeededRandom } from "./random/seededRandom";
-import { SvgChalkRenderer } from "./render/SvgChalkRenderer";
-import { glyphsToStrokes } from "./strokes/glyphToStrokes";
-import type { ChalkWriterOptions, UserChalkWriterOptions } from "./types";
+import { StrokeScheduler, createTimeline } from "./animation/StrokeScheduler.js";
+import { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontProvider.js";
+import { layoutText } from "./layout/layoutText.js";
+import { SeededRandom } from "./random/seededRandom.js";
+import { SvgChalkRenderer } from "./render/SvgChalkRenderer.js";
+import { glyphsToStrokes } from "./strokes/glyphToStrokes.js";
+import type {
+  ChalkWriterOptions,
+  PauseOptions,
+  UserChalkWriterOptions,
+} from "./types.js";
 
 const defaultOptions: ChalkWriterOptions = {
   fontProvider: defaultHersheyTextFontProvider,
@@ -39,6 +43,8 @@ export class ChalkWriter {
   private lastText: string | undefined;
   private activeOptions: ChalkWriterOptions | undefined;
   private baseViewport: ViewportSize | undefined;
+  private writeGeneration = 0;
+  private destroyed = false;
 
   constructor(private readonly container: HTMLElement, options: UserChalkWriterOptions = {}) {
     this.options = mergeOptions(defaultOptions, options);
@@ -51,9 +57,10 @@ export class ChalkWriter {
   }
 
   async write(text: string, options: UserChalkWriterOptions = {}): Promise<void> {
-    this.cancel();
+    this.assertNotDestroyed();
     this.clear();
 
+    const generation = this.writeGeneration;
     const nextOptions = mergeOptions(this.options, options);
     this.lastText = text;
     this.activeOptions = nextOptions;
@@ -65,19 +72,26 @@ export class ChalkWriter {
       const timeline = createTimeline(strokes, nextOptions, new SeededRandom(nextOptions.seed));
       await this.scheduler.play(rendered, timeline);
     } finally {
-      this.isWriting = false;
-    }
-
-    if (this.resizePending) {
-      this.resizePending = false;
-      this.scheduleRelayout();
+      if (generation === this.writeGeneration) {
+        this.isWriting = false;
+        if (this.resizePending) {
+          this.resizePending = false;
+          this.scheduleRelayout();
+        }
+      }
     }
   }
 
   clear(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this.writeGeneration += 1;
     this.scheduler.cancel();
     this.clearResizeTimeout();
     this.resizePending = false;
+    this.isWriting = false;
     this.lastText = undefined;
     this.activeOptions = undefined;
     this.baseViewport = undefined;
@@ -85,18 +99,33 @@ export class ChalkWriter {
   }
 
   cancel(): void {
+    if (this.destroyed) {
+      return;
+    }
+
     this.scheduler.cancel();
   }
 
   destroy(): void {
-    this.cancel();
-    this.clearResizeTimeout();
+    if (this.destroyed) {
+      return;
+    }
+
+    this.clear();
+    this.destroyed = true;
     this.resizeObserver?.disconnect();
     this.renderer.destroy();
   }
 
   setOptions(options: UserChalkWriterOptions): void {
+    this.assertNotDestroyed();
     this.options = mergeOptions(this.options, options);
+  }
+
+  private assertNotDestroyed(): void {
+    if (this.destroyed) {
+      throw new Error("Cannot use a ChalkWriter after destroy().");
+    }
   }
 
   private handleResize(): void {
@@ -147,15 +176,21 @@ export function mergeOptions(
   base: ChalkWriterOptions,
   override: UserChalkWriterOptions,
 ): ChalkWriterOptions {
-  return {
+  const options: ChalkWriterOptions = {
     ...base,
     ...override,
+    opacityRange: cloneRange(override.opacityRange ?? base.opacityRange),
     pauses: {
-      ...base.pauses,
-      ...override.pauses,
+      stroke: cloneRange(override.pauses?.stroke ?? base.pauses.stroke),
+      character: cloneRange(override.pauses?.character ?? base.pauses.character),
+      word: cloneRange(override.pauses?.word ?? base.pauses.word),
+      line: cloneRange(override.pauses?.line ?? base.pauses.line),
     },
     fontProvider: override.fontProvider ?? base.fontProvider,
   };
+
+  validateOptions(options);
+  return options;
 }
 
 type ViewportSize = {
@@ -211,4 +246,93 @@ function scaleOptions(options: ChalkWriterOptions, scale: number): ChalkWriterOp
 
 function getPositiveSize(value: number, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function cloneRange(range: [number, number]): [number, number] {
+  return [range[0], range[1]];
+}
+
+function validateOptions(options: ChalkWriterOptions): void {
+  assertPositive("fontSize", options.fontSize);
+  assertPositive("lineHeight", options.lineHeight);
+  assertFinite("letterSpacing", options.letterSpacing);
+  assertFinite("wordSpacing", options.wordSpacing);
+  assertPositive("strokeWidth", options.strokeWidth);
+  assertPositive("speed", options.speed);
+  assertNonNegative("jitter", options.jitter);
+  assertRangeValue("pressureVariation", options.pressureVariation, 0, 1);
+  assertNonNegative("resizeDebounceMs", options.resizeDebounceMs);
+  validateRange("opacityRange", options.opacityRange, 0, 1);
+  validatePauseRanges(options.pauses);
+
+  if (typeof options.color !== "string" || options.color.trim() === "") {
+    throw new TypeError("color must be a non-empty string.");
+  }
+
+  if (options.resizeMode !== "scale" && options.resizeMode !== "relayout") {
+    throw new TypeError('resizeMode must be either "scale" or "relayout".');
+  }
+
+  if (
+    !options.fontProvider ||
+    typeof options.fontProvider.getGlyph !== "function" ||
+    typeof options.fontProvider.getMetrics !== "function"
+  ) {
+    throw new TypeError("fontProvider must implement getGlyph() and getMetrics().");
+  }
+
+  if (options.seed !== undefined) {
+    assertFinite("seed", options.seed);
+  }
+}
+
+function validatePauseRanges(pauses: PauseOptions): void {
+  validateRange("pauses.stroke", pauses.stroke, 0);
+  validateRange("pauses.character", pauses.character, 0);
+  validateRange("pauses.word", pauses.word, 0);
+  validateRange("pauses.line", pauses.line, 0);
+}
+
+function validateRange(
+  name: string,
+  range: [number, number],
+  minimum: number,
+  maximum?: number,
+): void {
+  if (!Array.isArray(range) || range.length !== 2) {
+    throw new TypeError(`${name} must contain exactly two numbers.`);
+  }
+
+  assertRangeValue(`${name}[0]`, range[0], minimum, maximum);
+  assertRangeValue(`${name}[1]`, range[1], minimum, maximum);
+
+  if (range[0] > range[1]) {
+    throw new RangeError(`${name}[0] must not be greater than ${name}[1].`);
+  }
+}
+
+function assertPositive(name: string, value: number): void {
+  assertFinite(name, value);
+  if (value <= 0) {
+    throw new RangeError(`${name} must be greater than 0.`);
+  }
+}
+
+function assertNonNegative(name: string, value: number): void {
+  assertRangeValue(name, value, 0);
+}
+
+function assertFinite(name: string, value: number): void {
+  if (!Number.isFinite(value)) {
+    throw new TypeError(`${name} must be a finite number.`);
+  }
+}
+
+function assertRangeValue(name: string, value: number, minimum: number, maximum?: number): void {
+  assertFinite(name, value);
+
+  if (value < minimum || (maximum !== undefined && value > maximum)) {
+    const upperBound = maximum === undefined ? "" : ` and at most ${maximum}`;
+    throw new RangeError(`${name} must be at least ${minimum}${upperBound}.`);
+  }
 }

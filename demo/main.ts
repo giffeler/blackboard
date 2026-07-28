@@ -13,12 +13,15 @@ const writer = new ChalkWriter(board, getOptions());
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  const text = getText();
   writer.setOptions(getOptions());
-  void writer.write(getText());
+  board.setAttribute("aria-label", text);
+  void writer.write(text);
 });
 
 clearButton.addEventListener("click", () => {
   writer.clear();
+  board.setAttribute("aria-label", "Empty blackboard.");
 });
 
 void writer.write(getText());

@@ -1,4 +1,4 @@
-import type { FontMetrics, FontProvider, Glyph, StrokeFontData } from "../types";
+import type { FontMetrics, FontProvider, Glyph, StrokeFontData } from "../types.js";
 
 export class StrokeFontProvider implements FontProvider {
   private readonly data: StrokeFontData;

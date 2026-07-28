@@ -55,6 +55,40 @@ describe("font providers", () => {
     expect(glyph?.strokes).toHaveLength(1);
   });
 
+  it("infers advance width from the full horizontal glyph bounds", () => {
+    const provider = new HersheyFontProvider({
+      glyphs: {
+        x: [
+          [
+            { x: -5, y: 0 },
+            { x: 7, y: 10 },
+          ],
+        ],
+      },
+    });
+
+    expect(provider.getGlyph("x")?.advanceWidth).toBe(12);
+  });
+
+  it("uses explicit Hershey side bearings when no width is provided", () => {
+    const provider = new HersheyFontProvider({
+      glyphs: {
+        x: {
+          left: -3,
+          right: 8,
+          strokes: [
+            [
+              { x: 0, y: 0 },
+              { x: 5, y: 10 },
+            ],
+          ],
+        },
+      },
+    });
+
+    expect(provider.getGlyph("x")?.advanceWidth).toBe(11);
+  });
+
   it("parses classic JHF glyph strings into pen-up separated strokes", () => {
     const parsed = parseJhfGlyph("    1  5MWOMOV RUMUV");
 

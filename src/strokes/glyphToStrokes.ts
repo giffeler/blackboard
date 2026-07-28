@@ -1,4 +1,4 @@
-import type { LayoutGlyph, PositionedStroke } from "../types";
+import type { LayoutGlyph, PositionedStroke } from "../types.js";
 
 export function glyphsToStrokes(layout: LayoutGlyph[]): PositionedStroke[] {
   const strokes: PositionedStroke[] = [];
@@ -8,10 +8,16 @@ export function glyphsToStrokes(layout: LayoutGlyph[]): PositionedStroke[] {
     const subStrokes = item.glyph.strokes
       .filter((stroke) => stroke.points.length >= 2)
       .map((stroke) =>
-        stroke.points.map((point) => ({
-          x: item.x + point.x * item.scale,
-          y: item.y + point.y * item.scale,
-        })),
+        stroke.points.map((point) => {
+          if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+            throw new TypeError(`Glyph "${item.char}" contains a non-finite stroke coordinate.`);
+          }
+
+          return {
+            x: item.x + point.x * item.scale,
+            y: item.y + point.y * item.scale,
+          };
+        }),
       );
 
     if (subStrokes.length === 0) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutText, layoutToStrokes } from "../src";
+import { layoutText, layoutToStrokes, StrokeFontProvider } from "../src";
 import { createTestOptions } from "./testOptions";
 
 describe("layoutText", () => {
@@ -41,5 +41,45 @@ describe("layoutText", () => {
     expect(layout.map((item) => item.char)).toEqual(["A", " ", "B"]);
     expect(strokes.some((stroke) => stroke.char === " ")).toBe(false);
     expect(strokes.at(-1)?.charIndex).toBe(2);
+  });
+
+  it("treats a supplementary Unicode code point as one custom glyph", () => {
+    const fontProvider = new StrokeFontProvider({
+      metrics: { unitsPerEm: 10, ascender: 8, descender: 2 },
+      glyphs: {
+        "😀": {
+          advanceWidth: 10,
+          strokes: [{ points: [{ x: 0, y: 0 }, { x: 10, y: 10 }] }],
+        },
+      },
+    });
+    const layout = layoutText("😀😀", createTestOptions({ fontProvider }));
+
+    expect(layout).toHaveLength(2);
+    expect(layout.map((glyph) => glyph.char)).toEqual(["😀", "😀"]);
+    expect(layout.map((glyph) => glyph.charIndex)).toEqual([0, 1]);
+  });
+
+  it("rejects invalid custom font metrics and glyph widths", () => {
+    const invalidMetrics = new StrokeFontProvider({
+      metrics: { unitsPerEm: 0, ascender: 8, descender: 2 },
+      glyphs: {},
+    });
+    const invalidWidth = new StrokeFontProvider({
+      metrics: { unitsPerEm: 10, ascender: 8, descender: 2 },
+      glyphs: {
+        A: {
+          advanceWidth: Number.NaN,
+          strokes: [{ points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }],
+        },
+      },
+    });
+
+    expect(() => layoutText("A", createTestOptions({ fontProvider: invalidMetrics }))).toThrow(
+      /unitsPerEm/,
+    );
+    expect(() => layoutText("A", createTestOptions({ fontProvider: invalidWidth }))).toThrow(
+      /advance width/,
+    );
   });
 });

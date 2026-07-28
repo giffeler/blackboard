@@ -1,5 +1,10 @@
-import type { ChalkWriterOptions, Point, PositionedStroke, RenderedStroke } from "../types";
-import { SeededRandom } from "../random/seededRandom";
+import type {
+  ChalkWriterOptions,
+  Point,
+  PositionedStroke,
+  RenderedStroke,
+} from "../types.js";
+import { SeededRandom } from "../random/seededRandom.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const tightLoopGlyphs = new Set(["b", "f", "h", "k", "l", "t"]);
@@ -10,10 +15,12 @@ export class SvgChalkRenderer {
   private readonly group: SVGGElement;
   private readonly defs: SVGDefsElement;
   private readonly maskPrefix: string;
+  private readonly textureFilterId: string;
 
   constructor(private readonly container: HTMLElement) {
     rendererId += 1;
     this.maskPrefix = `chalk-writer-mask-${rendererId}`;
+    this.textureFilterId = `chalk-writer-texture-${rendererId}`;
     this.svg = document.createElementNS(SVG_NS, "svg");
     this.defs = document.createElementNS(SVG_NS, "defs");
     this.group = document.createElementNS(SVG_NS, "g");
@@ -53,7 +60,14 @@ export class SvgChalkRenderer {
         revealLength,
         getRevealMaskWidth(stroke.char, options.strokeWidth),
       );
-      const layers = createChalkLayers(pathData, visibleSubStrokes, options, random, pressure);
+      const layers = createChalkLayers(
+        pathData,
+        visibleSubStrokes,
+        options,
+        random,
+        pressure,
+        this.textureFilterId,
+      );
 
       group.setAttribute("mask", `url(#${maskId})`);
       group.append(...layers);
@@ -87,7 +101,7 @@ export class SvgChalkRenderer {
   }
 
   private ensureTextureFilter(): void {
-    if (this.defs.querySelector("#chalk-writer-texture")) {
+    if (this.defs.querySelector("[data-chalk-writer-filter='true']")) {
       return;
     }
 
@@ -95,7 +109,8 @@ export class SvgChalkRenderer {
     const turbulence = document.createElementNS(SVG_NS, "feTurbulence");
     const displacement = document.createElementNS(SVG_NS, "feDisplacementMap");
 
-    filter.setAttribute("id", "chalk-writer-texture");
+    filter.setAttribute("id", this.textureFilterId);
+    filter.setAttribute("data-chalk-writer-filter", "true");
     filter.setAttribute("x", "-5%");
     filter.setAttribute("y", "-5%");
     filter.setAttribute("width", "110%");
@@ -162,30 +177,46 @@ function createChalkLayers(
   options: ChalkWriterOptions,
   random: SeededRandom,
   pressure: number,
+  textureFilterId: string,
 ): SVGElement[] {
   const layers: SVGElement[] = [
-    createPath(pathData, options, {
-      width: Math.max(0.1, options.strokeWidth * pressure),
-      opacity: random.range(options.opacityRange[0], options.opacityRange[1]),
-      offset: 0,
-      filter: false,
-    }),
-    createPath(pathData, options, {
-      width: options.strokeWidth * 1.22,
-      opacity: random.range(0.14, 0.24),
-      offset: random.range(-0.28, 0.28),
-      filter: true,
-      dashArray: randomDashArray(random, 16, 30, 1.5, 5),
-      dashOffset: random.range(0, 12),
-    }),
-    createPath(pathData, options, {
-      width: options.strokeWidth * 0.62,
-      opacity: random.range(0.22, 0.36),
-      offset: random.range(-0.18, 0.18),
-      filter: true,
-      dashArray: randomDashArray(random, 8, 18, 2, 7),
-      dashOffset: random.range(0, 20),
-    }),
+    createPath(
+      pathData,
+      options,
+      {
+        width: Math.max(0.1, options.strokeWidth * pressure),
+        opacity: random.range(options.opacityRange[0], options.opacityRange[1]),
+        offset: 0,
+        filter: false,
+      },
+      textureFilterId,
+    ),
+    createPath(
+      pathData,
+      options,
+      {
+        width: options.strokeWidth * 1.22,
+        opacity: random.range(0.14, 0.24),
+        offset: random.range(-0.28, 0.28),
+        filter: true,
+        dashArray: randomDashArray(random, 16, 30, 1.5, 5),
+        dashOffset: random.range(0, 12),
+      },
+      textureFilterId,
+    ),
+    createPath(
+      pathData,
+      options,
+      {
+        width: options.strokeWidth * 0.62,
+        opacity: random.range(0.22, 0.36),
+        offset: random.range(-0.18, 0.18),
+        filter: true,
+        dashArray: randomDashArray(random, 8, 18, 2, 7),
+        dashOffset: random.range(0, 20),
+      },
+      textureFilterId,
+    ),
   ];
 
   for (const points of subStrokes) {
@@ -199,6 +230,7 @@ function createPath(
   pathData: string,
   options: ChalkWriterOptions,
   layer: ChalkLayer,
+  textureFilterId: string,
 ): SVGPathElement {
   const path = document.createElementNS(SVG_NS, "path");
 
@@ -211,7 +243,7 @@ function createPath(
   path.setAttribute("opacity", layer.opacity.toFixed(3));
 
   if (layer.filter) {
-    path.setAttribute("filter", "url(#chalk-writer-texture)");
+    path.setAttribute("filter", `url(#${textureFilterId})`);
   }
 
   if (layer.offset !== 0) {
