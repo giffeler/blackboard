@@ -121,6 +121,13 @@ button:hover {
   background: #465843;
 }
 
+.status {
+  min-height: 1.3em;
+  margin: 0;
+  color: #ffb9ad;
+  font-size: 13px;
+}
+
 @media (max-width: 860px) {
   .app {
     grid-template-columns: 1fr;
