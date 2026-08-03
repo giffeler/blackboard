@@ -109,26 +109,27 @@ of the type. `RenderedStroke` exposes its single reveal-mask path as `element`. 
 
 ## Options
 
-| Option              | Default                          | Description                                                                                                                                              |
-| ------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fontProvider`      | `defaultHersheyTextFontProvider` | Source for stroke glyphs and font metrics. The bundled default is loaded lazily on its first write.                                                      |
-| `fontSize`          | `48`                             | Glyph size in SVG/CSS units.                                                                                                                             |
-| `lineHeight`        | `1.3`                            | Line height multiplier.                                                                                                                                  |
-| `letterSpacing`     | `0`                              | Extra spacing between non-space glyphs.                                                                                                                  |
-| `wordSpacing`       | `7`                              | Extra spacing after whitespace glyphs.                                                                                                                   |
-| `strokeWidth`       | `4`                              | Base chalk stroke width.                                                                                                                                 |
-| `color`             | `"#f2f2e8"`                      | Chalk color.                                                                                                                                             |
-| `opacityRange`      | `[0.45, 0.78]`                   | Random opacity range for primary strokes.                                                                                                                |
-| `speed`             | `80`                             | Stroke drawing speed in units per second.                                                                                                                |
-| `jitter`            | `0.9`                            | Coordinate variation for rough chalk edges.                                                                                                              |
-| `pressureVariation` | `0.28`                           | Random stroke-width variation.                                                                                                                           |
-| `pauses.stroke`     | `[0, 12]`                        | Pause range after strokes in the same glyph.                                                                                                             |
-| `pauses.character`  | `[0, 0]`                         | Pause range between adjacent characters.                                                                                                                 |
-| `pauses.word`       | `[100, 220]`                     | Pause range after word breaks.                                                                                                                           |
-| `pauses.line`       | `[240, 500]`                     | Pause range after line breaks.                                                                                                                           |
-| `resizeMode`        | `"scale"`                        | `"scale"` preserves the completed SVG; `"relayout"` recalculates layout after resize.                                                                    |
-| `resizeDebounceMs`  | `120`                            | Debounce used by relayout mode.                                                                                                                          |
-| `seed`              | `undefined`                      | Optional finite seed for deterministic jitter and timing variation. Fractional seeds are truncated, values are normalized modulo 2^32, and `0` is valid. |
+| Option                 | Default                          | Description                                                                                                                                              |
+| ---------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fontProvider`         | `defaultHersheyTextFontProvider` | Source for stroke glyphs and font metrics. The bundled default is loaded lazily on its first write.                                                      |
+| `fontSize`             | `48`                             | Glyph size in SVG/CSS units.                                                                                                                             |
+| `lineHeight`           | `1.3`                            | Line height multiplier.                                                                                                                                  |
+| `letterSpacing`        | `0`                              | Extra spacing between non-space glyphs.                                                                                                                  |
+| `wordSpacing`          | `7`                              | Extra spacing after whitespace glyphs.                                                                                                                   |
+| `strokeWidth`          | `4`                              | Base chalk stroke width.                                                                                                                                 |
+| `color`                | `"#f2f2e8"`                      | Chalk color.                                                                                                                                             |
+| `opacityRange`         | `[0.45, 0.78]`                   | Random opacity range for primary strokes.                                                                                                                |
+| `speed`                | `80`                             | Stroke drawing speed in units per second.                                                                                                                |
+| `jitter`               | `0.9`                            | Coordinate variation for rough chalk edges.                                                                                                              |
+| `pressureVariation`    | `0.28`                           | Random stroke-width variation.                                                                                                                           |
+| `pauses.stroke`        | `[0, 12]`                        | Pause range after strokes in the same glyph.                                                                                                             |
+| `pauses.character`     | `[0, 0]`                         | Pause range between adjacent characters.                                                                                                                 |
+| `pauses.word`          | `[100, 220]`                     | Pause range after word breaks.                                                                                                                           |
+| `pauses.line`          | `[240, 500]`                     | Pause range after line breaks.                                                                                                                           |
+| `resizeMode`           | `"scale"`                        | `"scale"` preserves the completed SVG; `"relayout"` recalculates layout after resize.                                                                    |
+| `resizeDebounceMs`     | `120`                            | Debounce used by relayout mode.                                                                                                                          |
+| `respectReducedMotion` | `true`                           | Immediately reveals completed strokes when `prefers-reduced-motion: reduce` matches.                                                                     |
+| `seed`                 | `undefined`                      | Optional finite seed for deterministic jitter and timing variation. Fractional seeds are truncated, values are normalized modulo 2^32, and `0` is valid. |
 
 Numeric options and ranges are validated before rendering. Sizes and speed must be positive,
 opacity must stay between `0` and `1`, pause values must be non-negative, and each range must be

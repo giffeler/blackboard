@@ -54,6 +54,7 @@ export type ChalkWriterOptions = {
   pauses: PauseOptions;
   resizeMode: ResizeMode;
   resizeDebounceMs: number;
+  respectReducedMotion: boolean;
   seed?: number;
 };
 

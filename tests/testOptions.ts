@@ -19,6 +19,7 @@ export function createTestOptions(overrides: UserChalkWriterOptions = {}): Chalk
     pressureVariation: 0.1,
     resizeMode: "scale",
     resizeDebounceMs: 120,
+    respectReducedMotion: true,
     seed: 123,
     ...overrides,
     pauses: {

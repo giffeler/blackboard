@@ -248,6 +248,7 @@ type ChalkWriterOptions = {
   };
 
   seed?: number;
+  respectReducedMotion?: boolean;
   autoResize?: boolean;
 };
 ```
@@ -316,7 +317,7 @@ The MVP should include:
 - More bundled Hershey fonts.
 - Accessibility fallback text and ARIA guidance.
 - Exported presets such as `subtle`, `classroom`, and `dusty`.
-- Reduced-motion mode.
+- ~~Reduced-motion mode.~~ Implemented through `respectReducedMotion` with a default of `true`.
 
 ## 8. Technical Decisions And Trade-Offs
 

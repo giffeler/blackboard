@@ -238,6 +238,52 @@ describe("ChalkWriter", () => {
     expect(callbacks).toHaveLength(requestedFrames);
     expect(container.querySelector("path")).toBeNull();
   });
+
+  it("reveals immediately when reduced motion is preferred", async () => {
+    const requestFrame = vi.spyOn(window, "requestAnimationFrame");
+    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true }));
+    const container = document.createElement("div");
+    const writer = new ChalkWriter(container, {
+      fontProvider: createTestFontProvider(),
+      strokeWidth: 4,
+      jitter: 0,
+      pressureVariation: 0,
+      seed: 1,
+    });
+
+    await expect(writer.write("I")).resolves.toBe("completed");
+
+    expect(requestFrame).not.toHaveBeenCalled();
+    expect(container.querySelector("mask path")?.getAttribute("stroke-dashoffset")).toBe("8");
+  });
+
+  it("animates when reduced motion is not preferred or respect is disabled", async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    const matchMedia = vi.fn().mockReturnValue({ matches: false });
+    vi.stubGlobal("matchMedia", matchMedia);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const writer = new ChalkWriter(document.createElement("div"), {
+      fontProvider: createTestFontProvider(),
+      jitter: 0,
+      pressureVariation: 0,
+      seed: 1,
+    });
+
+    const regularWrite = writer.write("I");
+    expect(callbacks).toHaveLength(1);
+    writer.cancel();
+    await expect(regularWrite).resolves.toBe("cancelled");
+
+    matchMedia.mockReturnValue({ matches: true });
+    const optedOutWrite = writer.write("I", { respectReducedMotion: false });
+    expect(callbacks).toHaveLength(2);
+    writer.cancel();
+    await expect(optedOutWrite).resolves.toBe("cancelled");
+  });
 });
 
 describe("mergeOptions", () => {
@@ -263,6 +309,9 @@ describe("mergeOptions", () => {
     expect(() => mergeOptions(options, { opacityRange: [0.9, 0.2] })).toThrow(/opacityRange/);
     expect(() => mergeOptions(options, { pressureVariation: 1.1 })).toThrow(/pressureVariation/);
     expect(() => mergeOptions(options, { pauses: { word: [-1, 10] } })).toThrow(/pauses\.word/);
+    expect(() =>
+      mergeOptions(options, { respectReducedMotion: "yes" as unknown as boolean }),
+    ).toThrow(/respectReducedMotion/);
   });
 
   it("rejects missing and malformed font providers", () => {

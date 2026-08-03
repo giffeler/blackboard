@@ -35,6 +35,7 @@ const defaultOptions: ChalkWriterOptions = {
   pressureVariation: 0.28,
   resizeMode: "scale",
   resizeDebounceMs: 120,
+  respectReducedMotion: true,
   pauses: {
     stroke: [0, 12],
     character: [0, 0],
@@ -92,6 +93,12 @@ export class ChalkWriter {
 
     try {
       const { rendered, strokes } = renderText(this.renderer, text, nextOptions);
+
+      if (prefersReducedMotion(nextOptions)) {
+        revealRendered(rendered);
+        return "completed";
+      }
+
       const timeline = createTimeline(
         strokes,
         nextOptions,
@@ -257,6 +264,22 @@ function revealRendered(rendered: ReturnType<typeof renderText>["rendered"]): vo
   }
 }
 
+function prefersReducedMotion(options: ChalkWriterOptions): boolean {
+  if (
+    !options.respectReducedMotion ||
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return false;
+  }
+
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
 function measureViewport(element: HTMLElement): ViewportSize {
   const box = element.getBoundingClientRect();
   return {
@@ -307,6 +330,10 @@ function validateOptions(options: ChalkWriterOptions): void {
 
   if (options.resizeMode !== "scale" && options.resizeMode !== "relayout") {
     throw new TypeError('resizeMode must be either "scale" or "relayout".');
+  }
+
+  if (typeof options.respectReducedMotion !== "boolean") {
+    throw new TypeError("respectReducedMotion must be a boolean.");
   }
 
   if (
