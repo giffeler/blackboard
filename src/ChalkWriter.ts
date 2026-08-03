@@ -138,7 +138,14 @@ export class ChalkWriter {
       return;
     }
 
+    this.writeGeneration += 1;
     this.scheduler.cancel();
+    this.isWriting = false;
+
+    if (this.resizePending) {
+      this.resizePending = false;
+      this.scheduleRelayout();
+    }
   }
 
   destroy(): void {

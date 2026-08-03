@@ -25,4 +25,29 @@ describe("default font loading", () => {
     await expect(writer.write("")).resolves.toBe("completed");
     expect(defaultModuleLoaded).toBe(false);
   });
+
+  it("cancels a write while the default font module is loading", async () => {
+    let finishLoading: (() => void) | undefined;
+    vi.doMock("../src/font/defaultHersheyTextFontProvider.js", async () => {
+      await new Promise<void>((resolve) => {
+        finishLoading = resolve;
+      });
+
+      return {
+        defaultHersheyTextFontProvider: new StrokeFontProvider({
+          metrics: { unitsPerEm: 10, ascender: 8, descender: 2 },
+          glyphs: {},
+        }),
+      };
+    });
+    const { ChalkWriter } = await import("../src/ChalkWriter.js");
+    const writer = new ChalkWriter(document.createElement("div"));
+
+    const writePromise = writer.write("");
+    await vi.waitFor(() => expect(finishLoading).toBeTypeOf("function"));
+    writer.cancel();
+    finishLoading?.();
+
+    await expect(writePromise).resolves.toBe("cancelled");
+  });
 });
