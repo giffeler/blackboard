@@ -196,6 +196,10 @@ npm run demo
 ESM entry point, and checks the npm package contents. `npm run demo` starts a Vite dev server for
 the plain HTML demo.
 
+`test:package` always rebuilds `dist/` before inspecting the tarball. For the most reliable local
+artifacts, build outside iCloud Drive, Dropbox, and other synchronizing folders that can create
+conflict copies while compilers replace files.
+
 ## Limitations
 
 - The bundled font covers the included HersheyText Script glyphs, not full Unicode. Custom providers
