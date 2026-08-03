@@ -109,7 +109,7 @@ describe("SvgChalkRenderer", () => {
     expect(revealPath?.getAttribute("stroke")).toBe("white");
     expect(revealPath?.getAttribute("stroke-dashoffset")).toBe(String(rendered[0].length));
     expect(visiblePaths[0]?.getAttribute("stroke")).toBe("#eeeeee");
-    expect(rendered[0].element.style.strokeDashoffset).toBe(String(rendered[0].length));
+    expect(rendered[0].element.style.strokeDashoffset).toBe("");
   });
 
   it("uses instance-specific texture filter ids", () => {

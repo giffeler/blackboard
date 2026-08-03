@@ -108,7 +108,9 @@ describe("ChalkWriter", () => {
       "mask[data-chalk-writer-mask='true'] path",
     );
     expect(revealPaths).toHaveLength(2);
-    expect(Array.from(revealPaths).every((path) => path.style.strokeDashoffset !== "0")).toBe(true);
+    expect(
+      Array.from(revealPaths).every((path) => path.getAttribute("stroke-dashoffset") !== "0"),
+    ).toBe(true);
 
     writer.cancel();
     await secondWrite;

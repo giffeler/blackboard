@@ -158,8 +158,6 @@ export class SvgChalkRenderer {
     revealPath.setAttribute("stroke-linejoin", "round");
     revealPath.setAttribute("stroke-dasharray", String(length));
     revealPath.setAttribute("stroke-dashoffset", String(length));
-    revealPath.style.strokeDasharray = `${length}`;
-    revealPath.style.strokeDashoffset = `${length}`;
 
     mask.append(revealPath);
     this.defs.append(mask);

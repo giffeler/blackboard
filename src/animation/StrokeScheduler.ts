@@ -25,7 +25,6 @@ export function createTimeline(
       stroke,
       duration,
       pauseAfter: getPauseAfter(stroke, next, length, options, random),
-      opacity: random.range(options.opacityRange[0], options.opacityRange[1]),
     };
   });
 }
@@ -65,6 +64,7 @@ export class StrokeScheduler {
 
       const startedAt = performance.now();
       const totalDuration = schedule[schedule.length - 1].end;
+      const playbackState: PlaybackState = { startedCount: 0, finishedCount: 0 };
 
       const tick = (now: number) => {
         if (this.cancelled || runId !== this.runId) {
@@ -73,7 +73,7 @@ export class StrokeScheduler {
         }
 
         const elapsed = now - startedAt;
-        updateSchedule(schedule, elapsed);
+        updateSchedule(schedule, elapsed, playbackState);
 
         if (elapsed >= totalDuration) {
           finish();
@@ -104,6 +104,11 @@ type PlaybackScheduleItem = {
   rendered: RenderedStroke;
   start: number;
   end: number;
+};
+
+type PlaybackState = {
+  startedCount: number;
+  finishedCount: number;
 };
 
 function createPlaybackSchedule(
@@ -149,18 +154,23 @@ function getCharacterOverlap(entry: TimelineEntry, next: TimelineEntry | undefin
   return Math.min(32, entry.duration * 0.18, next.duration * 0.18);
 }
 
-function updateSchedule(schedule: PlaybackScheduleItem[], elapsed: number): void {
-  for (const item of schedule) {
-    if (elapsed < item.start) {
-      setDashOffset(item.rendered.elements, item.rendered.length);
-      continue;
-    }
+function updateSchedule(
+  schedule: PlaybackScheduleItem[],
+  elapsed: number,
+  state: PlaybackState,
+): void {
+  while (state.startedCount < schedule.length && elapsed >= schedule[state.startedCount].start) {
+    state.startedCount += 1;
+  }
 
-    if (elapsed >= item.end) {
-      setDashOffset(item.rendered.elements, getRevealPadding(item.rendered));
-      continue;
-    }
+  while (state.finishedCount < state.startedCount && elapsed >= schedule[state.finishedCount].end) {
+    const item = schedule[state.finishedCount];
+    setDashOffset(item.rendered.elements, getRevealPadding(item.rendered));
+    state.finishedCount += 1;
+  }
 
+  for (let index = state.finishedCount; index < state.startedCount; index += 1) {
+    const item = schedule[index];
     const progress = (elapsed - item.start) / item.entry.duration;
     const eased = easeWriting(clamp(progress, 0, 1));
     const drawLength = item.rendered.drawLength ?? item.rendered.length;
@@ -177,7 +187,6 @@ function setDashOffset(paths: SVGPathElement[], offset: number): void {
 
   for (const path of paths) {
     path.setAttribute("stroke-dashoffset", dashOffset);
-    path.style.strokeDashoffset = dashOffset;
   }
 }
 

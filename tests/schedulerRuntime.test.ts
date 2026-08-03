@@ -24,7 +24,7 @@ describe("StrokeScheduler runtime", () => {
       ],
     };
     const rendered: RenderedStroke[] = [{ stroke, element: path, elements: [path], length: 10 }];
-    const timeline: TimelineEntry[] = [{ stroke, duration: 1000, pauseAfter: 0, opacity: 1 }];
+    const timeline: TimelineEntry[] = [{ stroke, duration: 1000, pauseAfter: 0 }];
 
     const promise = scheduler.play(rendered, timeline);
     scheduler.cancel();
@@ -51,8 +51,8 @@ describe("StrokeScheduler runtime", () => {
       { stroke: secondStroke, element: secondPath, elements: [secondPath], length: 100 },
     ];
     const timeline: TimelineEntry[] = [
-      { stroke: firstStroke, duration: 100, pauseAfter: 0, opacity: 1 },
-      { stroke: secondStroke, duration: 100, pauseAfter: 0, opacity: 1 },
+      { stroke: firstStroke, duration: 100, pauseAfter: 0 },
+      { stroke: secondStroke, duration: 100, pauseAfter: 0 },
     ];
 
     const promise = scheduler.play(rendered, timeline);
@@ -82,7 +82,7 @@ describe("StrokeScheduler runtime", () => {
       { stroke, element: path, elements: [path], length: 18, drawLength: 10 },
     ];
     const timeline: TimelineEntry[] = [
-      { stroke, duration: 100, pauseAfter: 0, opacity: 1 },
+      { stroke, duration: 100, pauseAfter: 0 },
     ];
 
     const promise = scheduler.play(rendered, timeline);
@@ -92,6 +92,38 @@ describe("StrokeScheduler runtime", () => {
 
     callbacks[1](100);
     expect(path.getAttribute("stroke-dashoffset")).toBe("8");
+    await promise;
+  });
+
+  it("limits DOM writes to initial and active stroke state changes", async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const setAttribute = vi.spyOn(SVGPathElement.prototype, "setAttribute");
+    const scheduler = new StrokeScheduler();
+    const strokes = Array.from({ length: 100 }, (_, index) => makeStroke(index, "A", index));
+    const rendered: RenderedStroke[] = strokes.map((stroke) => {
+      const element = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      return { stroke, element, elements: [element], length: 100 };
+    });
+    const timeline: TimelineEntry[] = strokes.map((stroke) => ({
+      stroke,
+      duration: 1000,
+      pauseAfter: 0,
+    }));
+
+    const promise = scheduler.play(rendered, timeline);
+    callbacks[0](10);
+    callbacks[1](20);
+    callbacks[2](30);
+
+    expect(setAttribute).toHaveBeenCalledTimes(103);
+
+    scheduler.cancel();
     await promise;
   });
 });

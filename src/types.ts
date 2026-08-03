@@ -98,5 +98,4 @@ export type TimelineEntry = {
   stroke: PositionedStroke;
   duration: number;
   pauseAfter: number;
-  opacity: number;
 };
