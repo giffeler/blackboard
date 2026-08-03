@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutText, layoutToStrokes, StrokeFontProvider } from "../src";
+import { glyphsToStrokes, layoutText, StrokeFontProvider } from "../src";
 import { createTestOptions } from "./testOptions";
 
 describe("layoutText", () => {
@@ -23,7 +23,7 @@ describe("layoutText", () => {
 
   it("converts positioned glyphs into ordered strokes", () => {
     const options = createTestOptions();
-    const strokes = layoutToStrokes(layoutText("HI", options));
+    const strokes = glyphsToStrokes(layoutText("HI", options));
 
     expect(strokes.length).toBe(2);
     expect(strokes[0].id).toBe(0);
@@ -36,7 +36,7 @@ describe("layoutText", () => {
   it("keeps spaces in layout while omitting empty space strokes", () => {
     const options = createTestOptions();
     const layout = layoutText("A B", options);
-    const strokes = layoutToStrokes(layout);
+    const strokes = glyphsToStrokes(layout);
 
     expect(layout.map((item) => item.char)).toEqual(["A", " ", "B"]);
     expect(strokes.some((stroke) => stroke.char === " ")).toBe(false);

@@ -81,8 +81,6 @@ export type PositionedStroke = {
   char: string;
   lineIndex: number;
   charIndex: number;
-  strokeIndex: number;
-  kind: "glyph" | "connector";
   points: Point[];
   subStrokes?: Point[][];
 };
@@ -90,7 +88,6 @@ export type PositionedStroke = {
 export type RenderedStroke = {
   stroke: PositionedStroke;
   element: SVGPathElement;
-  elements: SVGPathElement[];
   length: number;
   drawLength?: number;
 };

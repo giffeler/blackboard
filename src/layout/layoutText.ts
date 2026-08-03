@@ -1,5 +1,4 @@
 import type { ChalkWriterOptions, LayoutGlyph } from "../types.js";
-export { glyphsToStrokes as layoutToStrokes } from "../strokes/glyphToStrokes.js";
 
 export function layoutText(text: string, options: ChalkWriterOptions): LayoutGlyph[] {
   const metrics = options.fontProvider.getMetrics();

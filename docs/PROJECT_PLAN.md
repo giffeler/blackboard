@@ -216,6 +216,10 @@ class ChalkWriter {
 type WriteResult = "completed" | "cancelled";
 ```
 
+Low-level layout conversion uses the single canonical `glyphsToStrokes(layout)` export.
+`PositionedStroke` contains glyph-derived coordinates without unused connector fields, and
+`RenderedStroke.element` is the single reveal-mask path used by the scheduler.
+
 ### Options
 
 ```ts

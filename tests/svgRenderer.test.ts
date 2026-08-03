@@ -22,8 +22,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },
@@ -51,8 +49,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },
@@ -83,8 +79,6 @@ describe("SvgChalkRenderer", () => {
           char: "A",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 10 },
             { x: 5, y: 0 },
@@ -100,7 +94,7 @@ describe("SvgChalkRenderer", () => {
     const visiblePaths = container.querySelectorAll("g[mask] path");
 
     expect(rendered).toHaveLength(1);
-    expect(rendered[0].elements).toHaveLength(1);
+    expect(rendered[0].element).toBe(revealPath);
     expect(visiblePaths.length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector("svg")).not.toBeNull();
     expect(container.querySelector("mask[data-chalk-writer-mask='true']")).not.toBeNull();
@@ -121,8 +115,6 @@ describe("SvgChalkRenderer", () => {
       char: "I",
       lineIndex: 0,
       charIndex: 0,
-      strokeIndex: 0,
-      kind: "glyph" as const,
       points: [
         { x: 0, y: 0 },
         { x: 0, y: 10 },
@@ -160,8 +152,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 10, y: 0 },
@@ -189,8 +179,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 11_990, y: 20 },
             { x: 12_010, y: 20 },
@@ -238,8 +226,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 20, y: 0 },
             { x: 20, y: 48 },
@@ -272,8 +258,6 @@ describe("SvgChalkRenderer", () => {
           char: "H",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },
@@ -315,8 +299,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },
@@ -371,8 +353,6 @@ function renderRevealStrokeWidth(char: string, strokeWidth: number): string | nu
         char,
         lineIndex: 0,
         charIndex: 0,
-        strokeIndex: 0,
-        kind: "glyph",
         points: [
           { x: 0, y: 0 },
           { x: 10, y: 0 },

@@ -14,7 +14,6 @@ describe("glyphsToStrokes", () => {
       char: "L",
       lineIndex: 0,
       charIndex: 0,
-      strokeIndex: 0,
     });
     expect(strokes[0].points).toEqual([
       { x: 2.8, y: 2 },
@@ -49,11 +48,11 @@ describe("glyphsToStrokes", () => {
     expect(strokes.map((stroke) => stroke.id)).toEqual([0]);
   });
 
-  it("does not add synthetic connector strokes in the default conversion", () => {
+  it("emits only glyph-derived writing segments", () => {
     const options = createTestOptions();
     const strokes = glyphsToStrokes(layoutText("HELLO", options));
 
-    expect(strokes.every((stroke) => stroke.kind === "glyph")).toBe(true);
+    expect(strokes.every((stroke) => stroke.char.length > 0)).toBe(true);
   });
 
   it("rejects non-finite custom stroke coordinates", () => {

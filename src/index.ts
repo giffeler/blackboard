@@ -18,7 +18,7 @@ export { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontPro
 export { hersheyScriptSimplexData } from "./font/hersheyScriptSimplexData.js";
 export { StrokeFontProvider } from "./font/StrokeFontProvider.js";
 export { demoFontData, demoFontProvider } from "./font/demoFont.js";
-export { layoutText, layoutToStrokes } from "./layout/layoutText.js";
+export { layoutText } from "./layout/layoutText.js";
 export { SeededRandom } from "./random/seededRandom.js";
 export { createTimeline, StrokeScheduler } from "./animation/StrokeScheduler.js";
 export { glyphsToStrokes } from "./strokes/glyphToStrokes.js";

@@ -78,7 +78,6 @@ export class SvgChalkRenderer {
       return {
         stroke,
         element: revealPath,
-        elements: [revealPath],
         length: revealLength,
         drawLength,
       };

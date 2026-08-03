@@ -16,14 +16,12 @@ describe("StrokeScheduler runtime", () => {
       char: "A",
       lineIndex: 0,
       charIndex: 0,
-      strokeIndex: 0,
-      kind: "glyph" as const,
       points: [
         { x: 0, y: 0 },
         { x: 10, y: 0 },
       ],
     };
-    const rendered: RenderedStroke[] = [{ stroke, element: path, elements: [path], length: 10 }];
+    const rendered: RenderedStroke[] = [{ stroke, element: path, length: 10 }];
     const timeline: TimelineEntry[] = [{ stroke, duration: 1000, pauseAfter: 0 }];
 
     const promise = scheduler.play(rendered, timeline);
@@ -47,8 +45,8 @@ describe("StrokeScheduler runtime", () => {
     const firstStroke = makeStroke(0, "A", 0);
     const secondStroke = makeStroke(1, "B", 1);
     const rendered: RenderedStroke[] = [
-      { stroke: firstStroke, element: firstPath, elements: [firstPath], length: 100 },
-      { stroke: secondStroke, element: secondPath, elements: [secondPath], length: 100 },
+      { stroke: firstStroke, element: firstPath, length: 100 },
+      { stroke: secondStroke, element: secondPath, length: 100 },
     ];
     const timeline: TimelineEntry[] = [
       { stroke: firstStroke, duration: 100, pauseAfter: 0 },
@@ -79,7 +77,7 @@ describe("StrokeScheduler runtime", () => {
     const scheduler = new StrokeScheduler();
     const stroke = makeStroke(0, "A", 0);
     const rendered: RenderedStroke[] = [
-      { stroke, element: path, elements: [path], length: 18, drawLength: 10 },
+      { stroke, element: path, length: 18, drawLength: 10 },
     ];
     const timeline: TimelineEntry[] = [
       { stroke, duration: 100, pauseAfter: 0 },
@@ -108,7 +106,7 @@ describe("StrokeScheduler runtime", () => {
     const strokes = Array.from({ length: 100 }, (_, index) => makeStroke(index, "A", index));
     const rendered: RenderedStroke[] = strokes.map((stroke) => {
       const element = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      return { stroke, element, elements: [element], length: 100 };
+      return { stroke, element, length: 100 };
     });
     const timeline: TimelineEntry[] = strokes.map((stroke) => ({
       stroke,
@@ -140,8 +138,6 @@ function makeStroke(id: number, char: string, charIndex: number) {
     char,
     lineIndex: 0,
     charIndex,
-    strokeIndex: 0,
-    kind: "glyph" as const,
     points: [
       { x: 0, y: 0 },
       { x: 10, y: 0 },

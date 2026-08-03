@@ -102,6 +102,11 @@ writer.destroy();
 - `destroy()`: disconnects observers and permanently removes the generated SVG. Further calls to
   `write()` or `setOptions()` throw an error.
 
+For low-level composition, use `layoutText()` followed by `glyphsToStrokes()`. `PositionedStroke`
+contains glyph-derived coordinates and ordering metadata; synthetic connector metadata is not part
+of the type. `RenderedStroke` exposes its single reveal-mask path as `element`. The former
+`layoutToStrokes` alias and redundant `elements` array are not exported.
+
 ## Options
 
 | Option | Default | Description |

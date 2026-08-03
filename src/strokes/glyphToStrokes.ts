@@ -29,8 +29,6 @@ export function glyphsToStrokes(layout: LayoutGlyph[]): PositionedStroke[] {
       char: item.char,
       lineIndex: item.lineIndex,
       charIndex: item.charIndex,
-      strokeIndex: 0,
-      kind: "glyph",
       points: connectSubStrokes(subStrokes),
       subStrokes: subStrokes.length > 1 ? subStrokes : undefined,
     });

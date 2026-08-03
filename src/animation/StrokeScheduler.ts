@@ -60,7 +60,7 @@ export class StrokeScheduler {
       }
 
       for (const item of schedule) {
-        setDashOffset(item.rendered.elements, item.rendered.length);
+        setDashOffset(item.rendered.element, item.rendered.length);
       }
 
       const startedAt = performance.now();
@@ -166,7 +166,7 @@ function updateSchedule(
 
   while (state.finishedCount < state.startedCount && elapsed >= schedule[state.finishedCount].end) {
     const item = schedule[state.finishedCount];
-    setDashOffset(item.rendered.elements, getRevealPadding(item.rendered));
+    setDashOffset(item.rendered.element, getRevealPadding(item.rendered));
     state.finishedCount += 1;
   }
 
@@ -175,7 +175,7 @@ function updateSchedule(
     const progress = (elapsed - item.start) / item.entry.duration;
     const eased = easeWriting(clamp(progress, 0, 1));
     const drawLength = item.rendered.drawLength ?? item.rendered.length;
-    setDashOffset(item.rendered.elements, item.rendered.length - drawLength * eased);
+    setDashOffset(item.rendered.element, item.rendered.length - drawLength * eased);
   }
 }
 
@@ -183,12 +183,8 @@ function getRevealPadding(rendered: RenderedStroke): number {
   return rendered.drawLength === undefined ? 0 : rendered.length - rendered.drawLength;
 }
 
-function setDashOffset(paths: SVGPathElement[], offset: number): void {
-  const dashOffset = `${offset}`;
-
-  for (const path of paths) {
-    path.setAttribute("stroke-dashoffset", dashOffset);
-  }
+function setDashOffset(path: SVGPathElement, offset: number): void {
+  path.setAttribute("stroke-dashoffset", `${offset}`);
 }
 
 function getPauseAfter(

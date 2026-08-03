@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it } from "vitest";
-import { createTimeline, layoutText, layoutToStrokes, SeededRandom } from "../src/index.js";
+import { createTimeline, glyphsToStrokes, layoutText, SeededRandom } from "../src/index.js";
 import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer.js";
 import type { Point, PositionedStroke } from "../src";
 import { createTestOptions } from "./testOptions";
@@ -9,7 +9,7 @@ import { createTestOptions } from "./testOptions";
 describe("createTimeline", () => {
   it("creates deterministic durations and pauses for a seed", () => {
     const options = createTestOptions();
-    const strokes = layoutToStrokes(layoutText("AB", options));
+    const strokes = glyphsToStrokes(layoutText("AB", options));
 
     const first = createTimeline(strokes, options, new SeededRandom(456));
     const second = createTimeline(strokes, options, new SeededRandom(456));
@@ -34,7 +34,7 @@ describe("createTimeline", () => {
 
   it("uses word pauses when a rendered space separates strokes", () => {
     const options = createTestOptions();
-    const strokes = layoutToStrokes(layoutText("A B", options));
+    const strokes = glyphsToStrokes(layoutText("A B", options));
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
     const lastAStrokeIndex = timeline.findLastIndex((entry) => entry.stroke.char === "A");
 
@@ -43,7 +43,7 @@ describe("createTimeline", () => {
 
   it("uses line pauses between lines", () => {
     const options = createTestOptions();
-    const strokes = layoutToStrokes(layoutText("A\nB", options));
+    const strokes = glyphsToStrokes(layoutText("A\nB", options));
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
     const lastAStrokeIndex = timeline.findLastIndex((entry) => entry.stroke.char === "A");
 
@@ -114,8 +114,6 @@ function makeStroke(
     char,
     lineIndex: 0,
     charIndex,
-    strokeIndex: id,
-    kind: "glyph",
     points: points.map(([x, y]): Point => ({ x, y })),
   };
 }

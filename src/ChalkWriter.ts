@@ -220,10 +220,11 @@ function renderText(
 
 function revealRendered(rendered: ReturnType<typeof renderText>["rendered"]): void {
   for (const renderedStroke of rendered) {
-    for (const element of renderedStroke.elements) {
-      const drawLength = renderedStroke.drawLength ?? renderedStroke.length;
-      element.setAttribute("stroke-dashoffset", String(renderedStroke.length - drawLength));
-    }
+    const drawLength = renderedStroke.drawLength ?? renderedStroke.length;
+    renderedStroke.element.setAttribute(
+      "stroke-dashoffset",
+      String(renderedStroke.length - drawLength),
+    );
   }
 }
 
