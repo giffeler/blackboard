@@ -9,11 +9,15 @@ export type PolylineBounds = {
 
 export function measurePolyline(points: Point[]): number {
   let length = 0;
+  let previous = points[0];
 
-  for (let index = 1; index < points.length; index += 1) {
-    const previous = points[index - 1];
-    const current = points[index];
+  if (!previous) {
+    return length;
+  }
+
+  for (const current of points.slice(1)) {
     length += Math.hypot(current.x - previous.x, current.y - previous.y);
+    previous = current;
   }
 
   return length;
@@ -22,10 +26,13 @@ export function measurePolyline(points: Point[]): number {
 export function samplePolyline(points: Point[], spacing: number): Point[] {
   const samples: Point[] = [];
   let carried = 0;
+  let start = points[0];
 
-  for (let index = 1; index < points.length; index += 1) {
-    const start = points[index - 1];
-    const end = points[index];
+  if (!start) {
+    return samples;
+  }
+
+  for (const end of points.slice(1)) {
     const segmentLength = Math.hypot(end.x - start.x, end.y - start.y);
     let distance = spacing - carried;
 
@@ -39,6 +46,7 @@ export function samplePolyline(points: Point[], spacing: number): Point[] {
     }
 
     carried = segmentLength - (distance - spacing);
+    start = end;
   }
 
   return samples;

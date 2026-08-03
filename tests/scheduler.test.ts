@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createTimeline, glyphsToStrokes, layoutText, SeededRandom } from "../src/index.js";
 import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer.js";
 import type { Point, PositionedStroke } from "../src/index.js";
+import { requireItem } from "./testAssertions.js";
 import { createTestOptions } from "./testOptions.js";
 
 describe("createTimeline", () => {
@@ -31,10 +32,11 @@ describe("createTimeline", () => {
     const timingRandom = new SeededRandom(13);
     const speedScale = new SeededRandom(13).range(0.78, 1.25);
     const timeline = createTimeline(strokes, options, timingRandom, rendered);
-    const expectedDuration = ((rendered[0].drawLength ?? 0) / options.speed) * 1000 * speedScale;
+    const renderedStroke = requireItem(rendered, 0);
+    const expectedDuration = ((renderedStroke.drawLength ?? 0) / options.speed) * 1000 * speedScale;
 
-    expect(rendered[0].drawLength).not.toBe(100);
-    expect(timeline[0].duration).toBeCloseTo(expectedDuration, 8);
+    expect(renderedStroke.drawLength).not.toBe(100);
+    expect(requireItem(timeline, 0).duration).toBeCloseTo(expectedDuration, 8);
   });
 
   it("uses word pauses when a rendered space separates strokes", () => {
@@ -43,7 +45,7 @@ describe("createTimeline", () => {
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
     const lastAStrokeIndex = findLastStrokeIndex(timeline, "A");
 
-    expect(timeline[lastAStrokeIndex].pauseAfter).toBe(50);
+    expect(requireItem(timeline, lastAStrokeIndex).pauseAfter).toBe(50);
   });
 
   it("uses line pauses between lines", () => {
@@ -52,7 +54,7 @@ describe("createTimeline", () => {
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
     const lastAStrokeIndex = findLastStrokeIndex(timeline, "A");
 
-    expect(timeline[lastAStrokeIndex].pauseAfter).toBe(90);
+    expect(requireItem(timeline, lastAStrokeIndex).pauseAfter).toBe(90);
   });
 
   it("does not pause after very short strokes within the same character", () => {
@@ -69,7 +71,7 @@ describe("createTimeline", () => {
     ];
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
 
-    expect(timeline[0].pauseAfter).toBe(0);
+    expect(requireItem(timeline, 0).pauseAfter).toBe(0);
   });
 
   it("keeps close character transitions nearly continuous", () => {
@@ -86,7 +88,7 @@ describe("createTimeline", () => {
     ];
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
 
-    expect(timeline[0].pauseAfter).toBeLessThanOrEqual(5);
+    expect(requireItem(timeline, 0).pauseAfter).toBeLessThanOrEqual(5);
   });
 
   it("does not pause between adjacent characters when character pauses are disabled", () => {
@@ -107,7 +109,7 @@ describe("createTimeline", () => {
     ];
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
 
-    expect(timeline[0].pauseAfter).toBe(0);
+    expect(requireItem(timeline, 0).pauseAfter).toBe(0);
   });
 
   it("keeps explicit character pauses available for custom timing", () => {
@@ -128,7 +130,7 @@ describe("createTimeline", () => {
     ];
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
 
-    expect(timeline[0].pauseAfter).toBeGreaterThan(0);
+    expect(requireItem(timeline, 0).pauseAfter).toBeGreaterThan(0);
   });
 });
 
@@ -149,7 +151,7 @@ function makeStroke(
 
 function findLastStrokeIndex(timeline: ReturnType<typeof createTimeline>, char: string): number {
   for (let index = timeline.length - 1; index >= 0; index -= 1) {
-    if (timeline[index].stroke.char === char) {
+    if (timeline[index]?.stroke.char === char) {
       return index;
     }
   }

@@ -109,7 +109,7 @@ function tokenizePath(pathData: string): string[] {
   let index = 0;
 
   while (index < pathData.length) {
-    const char = pathData[index];
+    const char = pathData.charAt(index);
 
     if (/[,\s]/.test(char)) {
       index += 1;

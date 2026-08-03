@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChalkWriter, mergeOptions, StrokeFontProvider } from "../src/index.js";
+import { requireItem } from "./testAssertions.js";
 import { createTestOptions } from "./testOptions.js";
 
 describe("ChalkWriter", () => {
@@ -201,7 +202,7 @@ describe("ChalkWriter", () => {
     });
 
     const completedWrite = writer.write("I", { speed: 1000 });
-    callbacks[0](1000);
+    requireItem(callbacks, 0)(1000);
     await expect(completedWrite).resolves.toBe("completed");
 
     const cancelledWrite = writer.write("I");
@@ -234,7 +235,7 @@ describe("ChalkWriter", () => {
     expect(cancelFrame).toHaveBeenCalledTimes(1);
 
     const requestedFrames = callbacks.length;
-    callbacks[0](500);
+    requireItem(callbacks, 0)(500);
     expect(callbacks).toHaveLength(requestedFrames);
     expect(container.querySelector("path")).toBeNull();
   });

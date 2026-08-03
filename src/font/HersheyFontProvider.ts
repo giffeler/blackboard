@@ -142,15 +142,15 @@ export function parseJhfGlyph(source: string): { advanceWidth: number; strokes: 
     throw new Error("Invalid JHF glyph: expected at least 10 characters.");
   }
 
-  const left = decodeCoord(glyph[8]);
-  const right = decodeCoord(glyph[9]);
+  const left = decodeCoord(glyph.charAt(8));
+  const right = decodeCoord(glyph.charAt(9));
   const vertices = glyph.slice(10);
   const strokes: Stroke[] = [];
   let current: Point[] = [];
 
   for (let index = 0; index + 1 < vertices.length; index += 2) {
-    const xChar = vertices[index];
-    const yChar = vertices[index + 1];
+    const xChar = vertices.charAt(index);
+    const yChar = vertices.charAt(index + 1);
 
     if (xChar === " " && yChar === "R") {
       if (current.length >= 2) {

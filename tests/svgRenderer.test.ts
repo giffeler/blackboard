@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { SeededRandom } from "../src/index.js";
 import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer.js";
+import { requireItem } from "./testAssertions.js";
 import { createTestOptions } from "./testOptions.js";
 
 describe("SvgChalkRenderer", () => {
@@ -92,18 +93,19 @@ describe("SvgChalkRenderer", () => {
 
     const revealPath = container.querySelector("mask path");
     const visiblePaths = container.querySelectorAll("g[mask] path");
+    const renderedStroke = requireItem(rendered, 0);
 
     expect(rendered).toHaveLength(1);
-    expect(rendered[0].element).toBe(revealPath);
+    expect(renderedStroke.element).toBe(revealPath);
     expect(visiblePaths.length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector("svg")).not.toBeNull();
     expect(container.querySelector("mask[data-chalk-writer-mask='true']")).not.toBeNull();
     expect(container.querySelector("filter[data-chalk-writer-filter='true']")).not.toBeNull();
     expect(revealPath?.getAttribute("d")).toBe("M 0 10 L 5 0 L 10 10");
     expect(revealPath?.getAttribute("stroke")).toBe("white");
-    expect(revealPath?.getAttribute("stroke-dashoffset")).toBe(String(rendered[0].length));
+    expect(revealPath?.getAttribute("stroke-dashoffset")).toBe(String(renderedStroke.length));
     expect(visiblePaths[0]?.getAttribute("stroke")).toBe("#eeeeee");
-    expect(rendered[0].element.style.strokeDashoffset).toBe("");
+    expect(renderedStroke.element.style.strokeDashoffset).toBe("");
   });
 
   it("uses instance-specific texture filter ids", () => {
@@ -162,8 +164,9 @@ describe("SvgChalkRenderer", () => {
       new SeededRandom(1),
     );
 
-    expect(rendered[0].length).toBe(14);
-    expect(rendered[0].drawLength).toBe(10);
+    const renderedStroke = requireItem(rendered, 0);
+    expect(renderedStroke.length).toBe(14);
+    expect(renderedStroke.drawLength).toBe(10);
     expect(container.querySelector("mask path")?.getAttribute("stroke-dasharray")).toBe("14");
   });
 

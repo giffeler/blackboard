@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StrokeScheduler, type RenderedStroke, type TimelineEntry } from "../src/index.js";
+import { requireItem } from "./testAssertions.js";
 
 describe("StrokeScheduler runtime", () => {
   afterEach(() => {
@@ -54,7 +55,7 @@ describe("StrokeScheduler runtime", () => {
     ];
 
     const promise = scheduler.play(rendered, timeline);
-    callbacks[0](100);
+    requireItem(callbacks, 0)(100);
 
     expect(firstPath.getAttribute("stroke-dashoffset")).toBe("0");
     expect(Number(secondPath.getAttribute("stroke-dashoffset"))).toBeLessThan(100);
@@ -80,11 +81,11 @@ describe("StrokeScheduler runtime", () => {
     const timeline: TimelineEntry[] = [{ stroke, duration: 100, pauseAfter: 0 }];
 
     const promise = scheduler.play(rendered, timeline);
-    callbacks[0](99);
+    requireItem(callbacks, 0)(99);
 
     expect(Number(path.getAttribute("stroke-dashoffset"))).toBeGreaterThan(8);
 
-    callbacks[1](100);
+    requireItem(callbacks, 1)(100);
     expect(path.getAttribute("stroke-dashoffset")).toBe("8");
     await expect(promise).resolves.toBe("completed");
   });
@@ -111,9 +112,9 @@ describe("StrokeScheduler runtime", () => {
     }));
 
     const promise = scheduler.play(rendered, timeline);
-    callbacks[0](10);
-    callbacks[1](20);
-    callbacks[2](30);
+    requireItem(callbacks, 0)(10);
+    requireItem(callbacks, 1)(20);
+    requireItem(callbacks, 2)(30);
 
     expect(setAttribute).toHaveBeenCalledTimes(103);
 

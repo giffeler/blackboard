@@ -24,14 +24,19 @@ export function glyphsToStrokes(layout: LayoutGlyph[]): PositionedStroke[] {
       continue;
     }
 
-    strokes.push({
+    const positionedStroke: PositionedStroke = {
       id,
       char: item.char,
       lineIndex: item.lineIndex,
       charIndex: item.charIndex,
       points: connectSubStrokes(subStrokes),
-      subStrokes: subStrokes.length > 1 ? subStrokes : undefined,
-    });
+    };
+
+    if (subStrokes.length > 1) {
+      positionedStroke.subStrokes = subStrokes;
+    }
+
+    strokes.push(positionedStroke);
 
     id += 1;
   }

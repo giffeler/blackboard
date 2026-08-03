@@ -319,13 +319,17 @@ function roughenPoints(
     return points.map((point) => ({ ...point }));
   }
 
-  const roughened: Point[] = [{ ...points[0] }];
+  const first = points[0];
+  if (!first) {
+    return [];
+  }
+
+  const roughened: Point[] = [{ ...first }];
   const spacing = Math.max(5, options.strokeWidth * 2.1);
   const wobble = Math.max(0.25, options.jitter * 0.95);
+  let start = first;
 
-  for (let index = 1; index < points.length; index += 1) {
-    const start = points[index - 1];
-    const end = points[index];
+  for (const end of points.slice(1)) {
     const dx = end.x - start.x;
     const dy = end.y - start.y;
     const length = Math.hypot(dx, dy);
@@ -347,6 +351,7 @@ function roughenPoints(
     }
 
     roughened.push({ ...end });
+    start = end;
   }
 
   return roughened;
@@ -372,6 +377,10 @@ function jitterPoints(points: Point[], amount: number, random: SeededRandom): Po
 function toPathData(points: Point[]): string {
   const [first, ...rest] = points;
 
+  if (!first) {
+    return "";
+  }
+
   if (points.length < 3) {
     return `M ${round(first.x)} ${round(first.y)} ${rest.map((point) => `L ${round(point.x)} ${round(point.y)}`).join(" ")}`;
   }
@@ -381,6 +390,10 @@ function toPathData(points: Point[]): string {
   for (let index = 1; index < points.length - 1; index += 1) {
     const current = points[index];
     const next = points[index + 1];
+    if (!current || !next) {
+      break;
+    }
+
     const mid = {
       x: (current.x + next.x) / 2,
       y: (current.y + next.y) / 2,
@@ -389,6 +402,10 @@ function toPathData(points: Point[]): string {
   }
 
   const last = points[points.length - 1];
+  if (!last) {
+    return commands.join(" ");
+  }
+
   commands.push(`L ${round(last.x)} ${round(last.y)}`);
 
   return commands.join(" ");
@@ -400,6 +417,11 @@ function toMultiPathData(subStrokes: Point[][]): string {
 
 function toLinearPathData(points: Point[]): string {
   const [first, ...rest] = points;
+
+  if (!first) {
+    return "";
+  }
+
   return `M ${round(first.x)} ${round(first.y)} ${rest.map((point) => `L ${round(point.x)} ${round(point.y)}`).join(" ")}`;
 }
 

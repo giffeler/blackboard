@@ -9,6 +9,7 @@ import {
   parseHersheyTextPath,
   StrokeFontProvider,
 } from "../src/index.js";
+import { requireItem, requireRecordValue, requireValue } from "./testAssertions.js";
 
 describe("font providers", () => {
   it("normalizes Hershey-style tuple stroke data", () => {
@@ -30,8 +31,9 @@ describe("font providers", () => {
 
     expect(data.metrics.unitsPerEm).toBe(20);
     expect(data.metrics.ascender).toBe(8);
-    expect(data.glyphs.A.advanceWidth).toBe(12);
-    expect(data.glyphs.A.strokes[0].points).toEqual([
+    const glyph = requireRecordValue(data.glyphs, "A");
+    expect(glyph.advanceWidth).toBe(12);
+    expect(requireItem(glyph.strokes, 0).points).toEqual([
       { x: 0, y: 10 },
       { x: 6, y: 0 },
       { x: 12, y: 10 },
@@ -212,17 +214,16 @@ describe("font providers", () => {
         },
       },
     });
-    const glyph = provider.getGlyph("A");
+    const glyph = requireValue(provider.getGlyph("A"), 'glyph "A"');
 
     expect(provider.getGlyph("toString")).toBeUndefined();
     expect(() => {
-      glyph?.strokes.push({ points: [] });
+      glyph.strokes.push({ points: [] });
     }).toThrow(TypeError);
     expect(() => {
-      if (glyph) {
-        glyph.strokes[0].points[0].x = 99;
-      }
+      requireItem(requireItem(glyph.strokes, 0).points, 0).x = 99;
     }).toThrow(TypeError);
-    expect(provider.getGlyph("A")?.strokes[0].points[0]).toEqual({ x: 0, y: 0 });
+    const freshGlyph = requireValue(provider.getGlyph("A"), 'glyph "A"');
+    expect(requireItem(requireItem(freshGlyph.strokes, 0).points, 0)).toEqual({ x: 0, y: 0 });
   });
 });

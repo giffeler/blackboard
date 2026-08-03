@@ -55,8 +55,9 @@ export function layoutText(text: string, options: ChalkWriterOptions): LayoutGly
 }
 
 function markPreviousLineEnd(glyphs: LayoutGlyph[]): void {
-  if (glyphs.length > 0) {
-    glyphs[glyphs.length - 1].isLineEnd = true;
+  const lastGlyph = glyphs[glyphs.length - 1];
+  if (lastGlyph) {
+    lastGlyph.isLineEnd = true;
   }
 }
 

@@ -54,7 +54,8 @@ export class StrokeScheduler {
       };
       this.resolveCurrent = finish;
 
-      if (schedule.length === 0) {
+      const lastItem = schedule[schedule.length - 1];
+      if (!lastItem) {
         finish("completed");
         return;
       }
@@ -64,7 +65,7 @@ export class StrokeScheduler {
       }
 
       const startedAt = performance.now();
-      const totalDuration = schedule[schedule.length - 1].end;
+      const totalDuration = lastItem.end;
       const playbackState: PlaybackState = { startedCount: 0, finishedCount: 0 };
 
       const tick = (now: number) => {
@@ -119,8 +120,7 @@ function createPlaybackSchedule(
   const schedule: PlaybackScheduleItem[] = [];
   let start = 0;
 
-  for (let index = 0; index < timeline.length; index += 1) {
-    const entry = timeline[index];
+  for (const [index, entry] of timeline.entries()) {
     const rendered = renderedById.get(entry.stroke.id);
     if (!rendered) {
       continue;
@@ -160,18 +160,31 @@ function updateSchedule(
   elapsed: number,
   state: PlaybackState,
 ): void {
-  while (state.startedCount < schedule.length && elapsed >= schedule[state.startedCount].start) {
+  while (state.startedCount < schedule.length) {
+    const item = schedule[state.startedCount];
+    if (!item || elapsed < item.start) {
+      break;
+    }
+
     state.startedCount += 1;
   }
 
-  while (state.finishedCount < state.startedCount && elapsed >= schedule[state.finishedCount].end) {
+  while (state.finishedCount < state.startedCount) {
     const item = schedule[state.finishedCount];
+    if (!item || elapsed < item.end) {
+      break;
+    }
+
     setDashOffset(item.rendered.element, getRevealPadding(item.rendered));
     state.finishedCount += 1;
   }
 
   for (let index = state.finishedCount; index < state.startedCount; index += 1) {
     const item = schedule[index];
+    if (!item) {
+      break;
+    }
+
     const progress = (elapsed - item.start) / item.entry.duration;
     const eased = easeWriting(clamp(progress, 0, 1));
     const drawLength = item.rendered.drawLength ?? item.rendered.length;

@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { glyphsToStrokes, layoutText, StrokeFontProvider } from "../src/index.js";
+import { requireItem } from "./testAssertions.js";
 import { createTestOptions } from "./testOptions.js";
 
 describe("layoutText", () => {
   it("positions glyphs and handles explicit line breaks", () => {
     const options = createTestOptions();
     const layout = layoutText("AB\nC", options);
+    const first = requireItem(layout, 0);
+    const second = requireItem(layout, 1);
 
     expect(layout).toHaveLength(3);
-    expect(layout[0]).toMatchObject({ char: "A", x: 0, y: 0, lineIndex: 0, charIndex: 0 });
-    expect(layout[1].x).toBeGreaterThan(layout[0].x);
-    expect(layout[1].isLineEnd).toBe(true);
-    expect(layout[2]).toMatchObject({
+    expect(first).toMatchObject({ char: "A", x: 0, y: 0, lineIndex: 0, charIndex: 0 });
+    expect(second.x).toBeGreaterThan(first.x);
+    expect(second.isLineEnd).toBe(true);
+    expect(requireItem(layout, 2)).toMatchObject({
       char: "C",
       x: 0,
       y: options.fontSize * options.lineHeight,
@@ -24,11 +27,13 @@ describe("layoutText", () => {
   it("converts positioned glyphs into ordered strokes", () => {
     const options = createTestOptions();
     const strokes = glyphsToStrokes(layoutText("HI", options));
+    const first = requireItem(strokes, 0);
+    const second = requireItem(strokes, 1);
 
     expect(strokes.length).toBe(2);
-    expect(strokes[0].id).toBe(0);
-    expect(strokes[1].id).toBe(1);
-    expect(strokes[0].char).toBe("H");
+    expect(first.id).toBe(0);
+    expect(second.id).toBe(1);
+    expect(first.char).toBe("H");
     expect(strokes[strokes.length - 1]?.char).toBe("I");
     expect(strokes.every((stroke) => stroke.points.length >= 2)).toBe(true);
   });
