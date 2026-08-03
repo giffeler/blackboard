@@ -1,4 +1,4 @@
-import { HersheyTextFontProvider } from "./HersheyTextFontProvider";
-import { hersheyScriptSimplexData } from "./hersheyScriptSimplexData";
+import { HersheyTextFontProvider } from "./HersheyTextFontProvider.js";
+import { hersheyScriptSimplexData } from "./hersheyScriptSimplexData.js";
 
 export const defaultHersheyTextFontProvider = new HersheyTextFontProvider(hersheyScriptSimplexData);

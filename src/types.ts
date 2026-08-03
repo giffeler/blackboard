@@ -37,6 +37,7 @@ export type PauseOptions = {
 };
 
 export type ResizeMode = "scale" | "relayout";
+export type WriteResult = "completed" | "cancelled";
 
 export type ChalkWriterOptions = {
   fontProvider: FontProvider;
@@ -53,6 +54,7 @@ export type ChalkWriterOptions = {
   pauses: PauseOptions;
   resizeMode: ResizeMode;
   resizeDebounceMs: number;
+  respectReducedMotion: boolean;
   seed?: number;
 };
 
@@ -80,8 +82,6 @@ export type PositionedStroke = {
   char: string;
   lineIndex: number;
   charIndex: number;
-  strokeIndex: number;
-  kind: "glyph" | "connector";
   points: Point[];
   subStrokes?: Point[][];
 };
@@ -89,13 +89,12 @@ export type PositionedStroke = {
 export type RenderedStroke = {
   stroke: PositionedStroke;
   element: SVGPathElement;
-  elements: SVGPathElement[];
   length: number;
+  drawLength?: number;
 };
 
 export type TimelineEntry = {
   stroke: PositionedStroke;
   duration: number;
   pauseAfter: number;
-  opacity: number;
 };

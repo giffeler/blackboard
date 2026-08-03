@@ -1,4 +1,4 @@
-import type { HersheyTextFontRecord } from "./HersheyTextFontProvider";
+import type { HersheyTextFontRecord } from "./HersheyTextFontProvider.js";
 
 // Derived from HersheyText JS JSON data. The upstream README states the JSON font data is public domain.
 export const hersheyScriptSimplexData = {

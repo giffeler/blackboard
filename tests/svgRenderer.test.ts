@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it } from "vitest";
-import { SeededRandom } from "../src";
-import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer";
-import { createTestOptions } from "./testOptions";
+import { SeededRandom } from "../src/index.js";
+import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer.js";
+import { requireItem } from "./testAssertions.js";
+import { createTestOptions } from "./testOptions.js";
 
 describe("SvgChalkRenderer", () => {
   it("sets a responsive viewBox from the rendered SVG size", () => {
@@ -22,8 +23,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },
@@ -51,8 +50,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },
@@ -83,8 +80,6 @@ describe("SvgChalkRenderer", () => {
           char: "A",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 10 },
             { x: 5, y: 0 },
@@ -98,18 +93,49 @@ describe("SvgChalkRenderer", () => {
 
     const revealPath = container.querySelector("mask path");
     const visiblePaths = container.querySelectorAll("g[mask] path");
+    const renderedStroke = requireItem(rendered, 0);
 
     expect(rendered).toHaveLength(1);
-    expect(rendered[0].elements).toHaveLength(1);
+    expect(renderedStroke.element).toBe(revealPath);
     expect(visiblePaths.length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector("svg")).not.toBeNull();
     expect(container.querySelector("mask[data-chalk-writer-mask='true']")).not.toBeNull();
-    expect(container.querySelector("filter#chalk-writer-texture")).not.toBeNull();
+    expect(container.querySelector("filter[data-chalk-writer-filter='true']")).not.toBeNull();
     expect(revealPath?.getAttribute("d")).toBe("M 0 10 L 5 0 L 10 10");
     expect(revealPath?.getAttribute("stroke")).toBe("white");
-    expect(revealPath?.getAttribute("stroke-dashoffset")).toBe(String(rendered[0].length));
+    expect(revealPath?.getAttribute("stroke-dashoffset")).toBe(String(renderedStroke.length));
     expect(visiblePaths[0]?.getAttribute("stroke")).toBe("#eeeeee");
-    expect(rendered[0].element.style.strokeDashoffset).toBe(String(rendered[0].length));
+    expect(renderedStroke.element.style.strokeDashoffset).toBe("");
+  });
+
+  it("uses instance-specific texture filter ids", () => {
+    const firstContainer = document.createElement("div");
+    const secondContainer = document.createElement("div");
+    const options = createTestOptions({ jitter: 0 });
+    const stroke = {
+      id: 0,
+      char: "I",
+      lineIndex: 0,
+      charIndex: 0,
+      points: [
+        { x: 0, y: 0 },
+        { x: 0, y: 10 },
+      ],
+    };
+
+    new SvgChalkRenderer(firstContainer).render([stroke], options, new SeededRandom(1));
+    new SvgChalkRenderer(secondContainer).render([stroke], options, new SeededRandom(1));
+
+    const firstFilter = firstContainer.querySelector("filter");
+    const secondFilter = secondContainer.querySelector("filter");
+    const firstFilteredPath = firstContainer.querySelector("path[filter]");
+    const secondFilteredPath = secondContainer.querySelector("path[filter]");
+
+    expect(firstFilter?.id).toBeTruthy();
+    expect(secondFilter?.id).toBeTruthy();
+    expect(firstFilter?.id).not.toBe(secondFilter?.id);
+    expect(firstFilteredPath?.getAttribute("filter")).toBe(`url(#${firstFilter?.id})`);
+    expect(secondFilteredPath?.getAttribute("filter")).toBe(`url(#${secondFilter?.id})`);
   });
 
   it("keeps reveal masks close to the visible path length", () => {
@@ -128,8 +154,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 10, y: 0 },
@@ -140,8 +164,40 @@ describe("SvgChalkRenderer", () => {
       new SeededRandom(1),
     );
 
-    expect(rendered[0].length).toBe(14);
+    const renderedStroke = requireItem(rendered, 0);
+    expect(renderedStroke.length).toBe(14);
+    expect(renderedStroke.drawLength).toBe(10);
     expect(container.querySelector("mask path")?.getAttribute("stroke-dasharray")).toBe("14");
+  });
+
+  it("sizes reveal masks around strokes beyond the old fixed window", () => {
+    const container = document.createElement("div");
+    const renderer = new SvgChalkRenderer(container);
+    const options = createTestOptions({ jitter: 0, strokeWidth: 4 });
+
+    renderer.render(
+      [
+        {
+          id: 0,
+          char: "I",
+          lineIndex: 0,
+          charIndex: 0,
+          points: [
+            { x: 11_990, y: 20 },
+            { x: 12_010, y: 20 },
+          ],
+        },
+      ],
+      options,
+      new SeededRandom(1),
+    );
+
+    const mask = container.querySelector("mask");
+    const x = Number(mask?.getAttribute("x"));
+    const width = Number(mask?.getAttribute("width"));
+
+    expect(x).toBeLessThan(11_990);
+    expect(x + width).toBeGreaterThan(12_010);
   });
 
   it("uses narrow reveal masks for tight loop glyphs", () => {
@@ -173,8 +229,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 20, y: 0 },
             { x: 20, y: 48 },
@@ -207,8 +261,6 @@ describe("SvgChalkRenderer", () => {
           char: "H",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },
@@ -250,8 +302,6 @@ describe("SvgChalkRenderer", () => {
           char: "I",
           lineIndex: 0,
           charIndex: 0,
-          strokeIndex: 0,
-          kind: "glyph",
           points: [
             { x: 0, y: 0 },
             { x: 0, y: 10 },
@@ -306,8 +356,6 @@ function renderRevealStrokeWidth(char: string, strokeWidth: number): string | nu
         char,
         lineIndex: 0,
         charIndex: 0,
-        strokeIndex: 0,
-        kind: "glyph",
         points: [
           { x: 0, y: 0 },
           { x: 10, y: 0 },

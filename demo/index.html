@@ -9,13 +9,14 @@
   <body>
     <main class="app">
       <section class="board-wrap">
-        <div id="board" class="board"></div>
+        <div id="board" class="board" role="img" aria-label="Hello world, written in chalk."></div>
       </section>
 
       <form class="controls" id="controls">
         <label>
           Text
-          <textarea id="text" rows="3">Hello world
+          <textarea id="text" rows="3">
+Hello world
 written in chalk.</textarea>
         </label>
 
@@ -57,6 +58,7 @@ written in chalk.</textarea>
           <button type="submit">Write</button>
           <button type="button" id="clear">Clear</button>
         </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
       </form>
     </main>
 

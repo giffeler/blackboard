@@ -1,14 +1,23 @@
-import type { ChalkWriterOptions, PositionedStroke, RenderedStroke, TimelineEntry } from "../types";
-import { SeededRandom } from "../random/seededRandom";
-import { measurePolyline } from "../render/SvgChalkRenderer";
+import type {
+  ChalkWriterOptions,
+  PositionedStroke,
+  RenderedStroke,
+  TimelineEntry,
+  WriteResult,
+} from "../types.js";
+import { measurePolyline } from "../geometry/polyline.js";
+import { SeededRandom } from "../random/seededRandom.js";
 
 export function createTimeline(
   strokes: PositionedStroke[],
   options: ChalkWriterOptions,
   random: SeededRandom,
+  renderedStrokes: RenderedStroke[] = [],
 ): TimelineEntry[] {
+  const renderedById = new Map(renderedStrokes.map((rendered) => [rendered.stroke.id, rendered]));
+
   return strokes.map((stroke, index) => {
-    const length = measurePolyline(stroke.points);
+    const length = renderedById.get(stroke.id)?.drawLength ?? measurePolyline(stroke.points);
     const speedScale = random.range(0.78, 1.25);
     const duration = Math.max(14, (length / Math.max(1, options.speed)) * 1000 * speedScale);
     const next = strokes[index + 1];
@@ -17,7 +26,6 @@ export function createTimeline(
       stroke,
       duration,
       pauseAfter: getPauseAfter(stroke, next, length, options, random),
-      opacity: random.range(options.opacityRange[0], options.opacityRange[1]),
     };
   });
 }
@@ -26,9 +34,9 @@ export class StrokeScheduler {
   private frameId = 0;
   private runId = 0;
   private cancelled = false;
-  private resolveCurrent: (() => void) | undefined;
+  private resolveCurrent: ((result: WriteResult) => void) | undefined;
 
-  play(renderedStrokes: RenderedStroke[], timeline: TimelineEntry[]): Promise<void> {
+  play(renderedStrokes: RenderedStroke[], timeline: TimelineEntry[]): Promise<WriteResult> {
     this.cancel();
     this.cancelled = false;
     this.runId += 1;
@@ -38,37 +46,39 @@ export class StrokeScheduler {
     const schedule = createPlaybackSchedule(timeline, renderedById);
 
     return new Promise((resolve) => {
-      const finish = () => {
+      const finish = (result: WriteResult) => {
         if (this.resolveCurrent === finish) {
           this.resolveCurrent = undefined;
         }
-        resolve();
+        resolve(result);
       };
       this.resolveCurrent = finish;
 
-      if (schedule.length === 0) {
-        finish();
+      const lastItem = schedule[schedule.length - 1];
+      if (!lastItem) {
+        finish("completed");
         return;
       }
 
       for (const item of schedule) {
-        setDashOffset(item.rendered.elements, item.rendered.length);
+        setDashOffset(item.rendered.element, item.rendered.length);
       }
 
       const startedAt = performance.now();
-      const totalDuration = schedule[schedule.length - 1].end;
+      const totalDuration = lastItem.end;
+      const playbackState: PlaybackState = { startedCount: 0, finishedCount: 0 };
 
       const tick = (now: number) => {
         if (this.cancelled || runId !== this.runId) {
-          finish();
+          finish("cancelled");
           return;
         }
 
         const elapsed = now - startedAt;
-        updateSchedule(schedule, elapsed);
+        updateSchedule(schedule, elapsed, playbackState);
 
         if (elapsed >= totalDuration) {
-          finish();
+          finish("completed");
           return;
         }
 
@@ -86,7 +96,7 @@ export class StrokeScheduler {
       cancelAnimationFrame(this.frameId);
       this.frameId = 0;
     }
-    this.resolveCurrent?.();
+    this.resolveCurrent?.("cancelled");
     this.resolveCurrent = undefined;
   }
 }
@@ -98,6 +108,11 @@ type PlaybackScheduleItem = {
   end: number;
 };
 
+type PlaybackState = {
+  startedCount: number;
+  finishedCount: number;
+};
+
 function createPlaybackSchedule(
   timeline: TimelineEntry[],
   renderedById: Map<number, RenderedStroke>,
@@ -105,8 +120,7 @@ function createPlaybackSchedule(
   const schedule: PlaybackScheduleItem[] = [];
   let start = 0;
 
-  for (let index = 0; index < timeline.length; index += 1) {
-    const entry = timeline[index];
+  for (const [index, entry] of timeline.entries()) {
     const rendered = renderedById.get(entry.stroke.id);
     if (!rendered) {
       continue;
@@ -141,31 +155,49 @@ function getCharacterOverlap(entry: TimelineEntry, next: TimelineEntry | undefin
   return Math.min(32, entry.duration * 0.18, next.duration * 0.18);
 }
 
-function updateSchedule(schedule: PlaybackScheduleItem[], elapsed: number): void {
-  for (const item of schedule) {
-    if (elapsed < item.start) {
-      setDashOffset(item.rendered.elements, item.rendered.length);
-      continue;
+function updateSchedule(
+  schedule: PlaybackScheduleItem[],
+  elapsed: number,
+  state: PlaybackState,
+): void {
+  while (state.startedCount < schedule.length) {
+    const item = schedule[state.startedCount];
+    if (!item || elapsed < item.start) {
+      break;
     }
 
-    if (elapsed >= item.end) {
-      setDashOffset(item.rendered.elements, 0);
-      continue;
+    state.startedCount += 1;
+  }
+
+  while (state.finishedCount < state.startedCount) {
+    const item = schedule[state.finishedCount];
+    if (!item || elapsed < item.end) {
+      break;
+    }
+
+    setDashOffset(item.rendered.element, getRevealPadding(item.rendered));
+    state.finishedCount += 1;
+  }
+
+  for (let index = state.finishedCount; index < state.startedCount; index += 1) {
+    const item = schedule[index];
+    if (!item) {
+      break;
     }
 
     const progress = (elapsed - item.start) / item.entry.duration;
     const eased = easeWriting(clamp(progress, 0, 1));
-    setDashOffset(item.rendered.elements, item.rendered.length * (1 - eased));
+    const drawLength = item.rendered.drawLength ?? item.rendered.length;
+    setDashOffset(item.rendered.element, item.rendered.length - drawLength * eased);
   }
 }
 
-function setDashOffset(paths: SVGPathElement[], offset: number): void {
-  const dashOffset = `${offset}`;
+function getRevealPadding(rendered: RenderedStroke): number {
+  return rendered.drawLength === undefined ? 0 : rendered.length - rendered.drawLength;
+}
 
-  for (const path of paths) {
-    path.setAttribute("stroke-dashoffset", dashOffset);
-    path.style.strokeDashoffset = dashOffset;
-  }
+function setDashOffset(path: SVGPathElement, offset: number): void {
+  path.setAttribute("stroke-dashoffset", `${offset}`);
 }
 
 function getPauseAfter(

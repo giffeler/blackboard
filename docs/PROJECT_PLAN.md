@@ -206,13 +206,19 @@ writer.clear();
 class ChalkWriter {
   constructor(container: HTMLElement, options?: ChalkWriterOptions);
 
-  write(text: string, options?: Partial<ChalkWriterOptions>): Promise<void>;
+  write(text: string, options?: Partial<ChalkWriterOptions>): Promise<WriteResult>;
   clear(): void;
   cancel(): void;
   destroy(): void;
   setOptions(options: Partial<ChalkWriterOptions>): void;
 }
+
+type WriteResult = "completed" | "cancelled";
 ```
+
+Low-level layout conversion uses the single canonical `glyphsToStrokes(layout)` export.
+`PositionedStroke` contains glyph-derived coordinates without unused connector fields, and
+`RenderedStroke.element` is the single reveal-mask path used by the scheduler.
 
 ### Options
 
@@ -242,9 +248,12 @@ type ChalkWriterOptions = {
   };
 
   seed?: number;
+  respectReducedMotion?: boolean;
   autoResize?: boolean;
 };
 ```
+
+Finite seeds are truncated toward zero and normalized modulo `2^32`; seed `0` remains distinct.
 
 ### Font Types
 
@@ -308,7 +317,7 @@ The MVP should include:
 - More bundled Hershey fonts.
 - Accessibility fallback text and ARIA guidance.
 - Exported presets such as `subtle`, `classroom`, and `dusty`.
-- Reduced-motion mode.
+- ~~Reduced-motion mode.~~ Implemented through `respectReducedMotion` with a default of `true`.
 
 ## 8. Technical Decisions And Trade-Offs
 
@@ -350,16 +359,16 @@ Trade-off: No automatic wrapping or advanced shaping in the MVP, but the layout 
 
 ## 9. Risks And Mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| Hershey data formats vary across sources. | Normalize all font data into one internal `Glyph` model. |
-| SVG output looks too clean. | Add jitter, opacity variation, segmented strokes, round caps, and optional SVG filter noise. |
-| Animation feels robotic. | Add seeded speed variation, stroke pauses, word pauses, line pauses, and slight path jitter. |
-| Long text creates too many SVG nodes. | Scope MVP to short phrases; add Canvas renderer or batching later. |
-| Layout complexity grows too quickly. | Start with explicit `\n` multiline layout and defer wrapping/shaping. |
-| Randomized tests become flaky. | Require all randomness to use the seeded PRNG. |
-| Missing glyphs break rendering. | Use a fallback policy: skip, space, or replacement glyph, with a warning hook later. |
-| Perceived performance varies by browser. | Keep the demo simple, test in current Chromium/WebKit/Firefox, and avoid heavy filters by default. |
+| Risk                                      | Mitigation                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Hershey data formats vary across sources. | Normalize all font data into one internal `Glyph` model.                                           |
+| SVG output looks too clean.               | Add jitter, opacity variation, segmented strokes, round caps, and optional SVG filter noise.       |
+| Animation feels robotic.                  | Add seeded speed variation, stroke pauses, word pauses, line pauses, and slight path jitter.       |
+| Long text creates too many SVG nodes.     | Scope MVP to short phrases; add Canvas renderer or batching later.                                 |
+| Layout complexity grows too quickly.      | Start with explicit `\n` multiline layout and defer wrapping/shaping.                              |
+| Randomized tests become flaky.            | Require all randomness to use the seeded PRNG.                                                     |
+| Missing glyphs break rendering.           | Use a fallback policy: skip, space, or replacement glyph, with a warning hook later.               |
+| Perceived performance varies by browser.  | Keep the demo simple, test in current Chromium/WebKit/Firefox, and avoid heavy filters by default. |
 
 ## 10. Test Plan
 

@@ -1,16 +1,27 @@
-export { ChalkWriter, mergeOptions } from "./ChalkWriter";
-export { HersheyFontProvider, normalizeHersheyFontData, parseJhfGlyph } from "./font/HersheyFontProvider";
-export type { HersheyFontInput, HersheyGlyphInput } from "./font/HersheyFontProvider";
-export { createHersheyTextFontData, HersheyTextFontProvider, parseHersheyTextPath } from "./font/HersheyTextFontProvider";
-export type { HersheyTextFontRecord, HersheyTextGlyphRecord } from "./font/HersheyTextFontProvider";
-export { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontProvider";
-export { hersheyScriptSimplexData } from "./font/hersheyScriptSimplexData";
-export { StrokeFontProvider } from "./font/StrokeFontProvider";
-export { demoFontData, demoFontProvider } from "./font/demoFont";
-export { layoutText, layoutToStrokes } from "./layout/layoutText";
-export { SeededRandom } from "./random/seededRandom";
-export { createTimeline, StrokeScheduler } from "./animation/StrokeScheduler";
-export { glyphsToStrokes } from "./strokes/glyphToStrokes";
+export { ChalkWriter, mergeOptions } from "./ChalkWriter.js";
+export {
+  HersheyFontProvider,
+  normalizeHersheyFontData,
+  parseJhfGlyph,
+} from "./font/HersheyFontProvider.js";
+export type { HersheyFontInput, HersheyGlyphInput } from "./font/HersheyFontProvider.js";
+export {
+  createHersheyTextFontData,
+  HersheyTextFontProvider,
+  parseHersheyTextPath,
+} from "./font/HersheyTextFontProvider.js";
+export type {
+  HersheyTextFontRecord,
+  HersheyTextGlyphRecord,
+} from "./font/HersheyTextFontProvider.js";
+export { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontProvider.js";
+export { hersheyScriptSimplexData } from "./font/hersheyScriptSimplexData.js";
+export { StrokeFontProvider } from "./font/StrokeFontProvider.js";
+export { demoFontData, demoFontProvider } from "./font/demoFont.js";
+export { layoutText } from "./layout/layoutText.js";
+export { SeededRandom } from "./random/seededRandom.js";
+export { createTimeline, StrokeScheduler } from "./animation/StrokeScheduler.js";
+export { glyphsToStrokes } from "./strokes/glyphToStrokes.js";
 export type {
   ChalkWriterOptions,
   FontMetrics,
@@ -26,4 +37,5 @@ export type {
   StrokeFontData,
   TimelineEntry,
   UserChalkWriterOptions,
-} from "./types";
+  WriteResult,
+} from "./types.js";

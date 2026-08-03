@@ -1,52 +1,73 @@
-import { ChalkWriter } from "../src";
-import type { ResizeMode } from "../src";
+import { ChalkWriter } from "../src/index.js";
+import type { ResizeMode } from "../src/index.js";
+import { readConstrainedNumber } from "./formValues.js";
 
 const board = document.querySelector<HTMLElement>("#board");
 const form = document.querySelector<HTMLFormElement>("#controls");
 const clearButton = document.querySelector<HTMLButtonElement>("#clear");
+const status = document.querySelector<HTMLElement>("#status");
 
-if (!board || !form || !clearButton) {
+if (!board || !form || !clearButton || !status) {
   throw new Error("Demo markup is missing required elements.");
 }
+const statusElement = status;
 
 const writer = new ChalkWriter(board, getOptions());
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  writer.setOptions(getOptions());
-  void writer.write(getText());
+
+  try {
+    const text = getText();
+    writer.setOptions(getOptions());
+    board.setAttribute("aria-label", text);
+    clearStatus();
+    writer.write(text).catch(showError);
+  } catch (error) {
+    showError(error);
+  }
 });
 
 clearButton.addEventListener("click", () => {
   writer.clear();
+  board.setAttribute("aria-label", "Empty blackboard.");
 });
 
-void writer.write(getText());
+writer.write(getText()).catch(showError);
 
 function getText(): string {
-  return getInput("text").value;
+  return getTextArea("text").value;
 }
 
 function getOptions() {
   return {
-    fontSize: Number(getInput("fontSize").value),
+    fontSize: readConstrainedNumber(getInput("fontSize")),
     lineHeight: 1.3,
-    strokeWidth: Number(getInput("strokeWidth").value),
+    strokeWidth: readConstrainedNumber(getInput("strokeWidth")),
     color: getInput("color").value,
-    speed: Number(getInput("speed").value),
-    jitter: Number(getInput("jitter").value),
+    speed: readConstrainedNumber(getInput("speed")),
+    jitter: readConstrainedNumber(getInput("jitter")),
     resizeMode: getSelect("resizeMode").value as ResizeMode,
-    seed: Number(getInput("seed").value),
+    seed: readConstrainedNumber(getInput("seed")),
   };
 }
 
-function getInput(id: string): HTMLInputElement & HTMLTextAreaElement {
+function getInput(id: string): HTMLInputElement {
   const input = document.getElementById(id);
-  if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLTextAreaElement)) {
+  if (!(input instanceof HTMLInputElement)) {
     throw new Error(`Missing input: ${id}`);
   }
 
-  return input as HTMLInputElement & HTMLTextAreaElement;
+  return input;
+}
+
+function getTextArea(id: string): HTMLTextAreaElement {
+  const input = document.getElementById(id);
+  if (!(input instanceof HTMLTextAreaElement)) {
+    throw new Error(`Missing textarea: ${id}`);
+  }
+
+  return input;
 }
 
 function getSelect(id: string): HTMLSelectElement {
@@ -56,4 +77,13 @@ function getSelect(id: string): HTMLSelectElement {
   }
 
   return select;
+}
+
+function clearStatus(): void {
+  statusElement.textContent = "";
+}
+
+function showError(error: unknown): void {
+  statusElement.textContent =
+    error instanceof Error ? error.message : "An unexpected error occurred.";
 }

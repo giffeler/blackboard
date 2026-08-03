@@ -75,13 +75,16 @@ writer.destroy();
 ```
 
 The target element should have a stable width and height. Chalk Writer inserts an SVG into that element and sizes it to fill the container.
+The generated SVG is decorative (`aria-hidden`). If the written text conveys information, give the
+container an accessible name and update it alongside `write()`, for example with `role="img"` and
+`aria-label`.
 
 ## API
 
 ```ts
 const writer = new ChalkWriter(container, options);
 
-await writer.write("Text to animate");
+const result = await writer.write("Text to animate");
 await writer.write("Override options for this run", { speed: 120 });
 
 writer.setOptions({ color: "#fff7d6" });
@@ -90,34 +93,47 @@ writer.clear();
 writer.destroy();
 ```
 
-- `write(text, options?)`: clears the board, lays out the text, renders it, and resolves when the animation finishes.
+- `write(text, options?)`: clears the board, lays out the text, renders it, and resolves with
+  `"completed"` when the animation finishes or `"cancelled"` after cancellation. It remains safe
+  to call without inspecting the result.
 - `setOptions(options)`: updates default options for future writes.
 - `cancel()`: stops the current animation without removing rendered SVG content.
 - `clear()`: cancels animation and removes the current rendered text.
-- `destroy()`: disconnects observers and removes the generated SVG.
+- `destroy()`: disconnects observers and permanently removes the generated SVG. Further calls to
+  `write()` or `setOptions()` throw an error.
+
+For low-level composition, use `layoutText()` followed by `glyphsToStrokes()`. `PositionedStroke`
+contains glyph-derived coordinates and ordering metadata; synthetic connector metadata is not part
+of the type. `RenderedStroke` exposes its single reveal-mask path as `element`. The former
+`layoutToStrokes` alias and redundant `elements` array are not exported.
 
 ## Options
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `fontProvider` | `defaultHersheyTextFontProvider` | Source for stroke glyphs and font metrics. |
-| `fontSize` | `48` | Glyph size in SVG/CSS units. |
-| `lineHeight` | `1.3` | Line height multiplier. |
-| `letterSpacing` | `0` | Extra spacing between non-space glyphs. |
-| `wordSpacing` | `7` | Extra spacing after whitespace glyphs. |
-| `strokeWidth` | `4` | Base chalk stroke width. |
-| `color` | `"#f2f2e8"` | Chalk color. |
-| `opacityRange` | `[0.45, 0.78]` | Random opacity range for primary strokes. |
-| `speed` | `80` | Stroke drawing speed in units per second. |
-| `jitter` | `0.9` | Coordinate variation for rough chalk edges. |
-| `pressureVariation` | `0.28` | Random stroke-width variation. |
-| `pauses.stroke` | `[0, 12]` | Pause range after strokes in the same glyph. |
-| `pauses.character` | `[0, 0]` | Pause range between adjacent characters. |
-| `pauses.word` | `[100, 220]` | Pause range after word breaks. |
-| `pauses.line` | `[240, 500]` | Pause range after line breaks. |
-| `resizeMode` | `"scale"` | `"scale"` preserves the completed SVG; `"relayout"` recalculates layout after resize. |
-| `resizeDebounceMs` | `120` | Debounce used by relayout mode. |
-| `seed` | `undefined` | Optional seed for deterministic jitter and timing variation. |
+| Option                 | Default                          | Description                                                                                                                                              |
+| ---------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fontProvider`         | `defaultHersheyTextFontProvider` | Source for stroke glyphs and font metrics. The bundled default is loaded lazily on its first write.                                                      |
+| `fontSize`             | `48`                             | Glyph size in SVG/CSS units.                                                                                                                             |
+| `lineHeight`           | `1.3`                            | Line height multiplier.                                                                                                                                  |
+| `letterSpacing`        | `0`                              | Extra spacing between non-space glyphs.                                                                                                                  |
+| `wordSpacing`          | `7`                              | Extra spacing after whitespace glyphs.                                                                                                                   |
+| `strokeWidth`          | `4`                              | Base chalk stroke width.                                                                                                                                 |
+| `color`                | `"#f2f2e8"`                      | Chalk color.                                                                                                                                             |
+| `opacityRange`         | `[0.45, 0.78]`                   | Random opacity range for primary strokes.                                                                                                                |
+| `speed`                | `80`                             | Stroke drawing speed in units per second.                                                                                                                |
+| `jitter`               | `0.9`                            | Coordinate variation for rough chalk edges.                                                                                                              |
+| `pressureVariation`    | `0.28`                           | Random stroke-width variation.                                                                                                                           |
+| `pauses.stroke`        | `[0, 12]`                        | Pause range after strokes in the same glyph.                                                                                                             |
+| `pauses.character`     | `[0, 0]`                         | Pause range between adjacent characters.                                                                                                                 |
+| `pauses.word`          | `[100, 220]`                     | Pause range after word breaks.                                                                                                                           |
+| `pauses.line`          | `[240, 500]`                     | Pause range after line breaks.                                                                                                                           |
+| `resizeMode`           | `"scale"`                        | `"scale"` preserves the completed SVG; `"relayout"` recalculates layout after resize.                                                                    |
+| `resizeDebounceMs`     | `120`                            | Debounce used by relayout mode.                                                                                                                          |
+| `respectReducedMotion` | `true`                           | Immediately reveals completed strokes when `prefers-reduced-motion: reduce` matches.                                                                     |
+| `seed`                 | `undefined`                      | Optional finite seed for deterministic jitter and timing variation. Fractional seeds are truncated, values are normalized modulo 2^32, and `0` is valid. |
+
+Numeric options and ranges are validated before rendering. Sizes and speed must be positive,
+opacity must stay between `0` and `1`, pause values must be non-negative, and each range must be
+ordered from minimum to maximum.
 
 ## Custom Fonts
 
@@ -163,19 +179,35 @@ const fontProvider = new HersheyFontProvider({
 });
 ```
 
+`parseHersheyTextPath` and `HersheyTextFontProvider` accept only straight-line `M` and `L` path
+commands. Curves, arcs, and close-path commands (`C`, `Q`, `A`, `Z`) are rejected instead of being
+silently approximated.
+
 ## Development
 
+Development requires Node.js `^20.19.0` or `>=22.12.0` because the demo uses Vite 8.
+
 ```sh
-npm run build
-npm test
+npm ci
+npm run check
 npm run demo
 ```
 
-`npm run demo` starts a Vite dev server for the plain HTML demo.
+`npm run check` builds the library, runs the test suite, builds the production demo, verifies the
+ESM entry point, and checks the npm package contents. `npm run demo` starts a Vite dev server for
+the plain HTML demo.
+
+Vitest runs with V8 coverage and enforces minimums of 90% statements, 80% branches, 95% functions,
+and 90% lines. Coverage reports are written below `node_modules/.cache`.
+
+`test:package` always rebuilds `dist/` before inspecting the tarball. For the most reliable local
+artifacts, build outside iCloud Drive, Dropbox, and other synchronizing folders that can create
+conflict copies while compilers replace files.
 
 ## Limitations
 
-- The bundled font covers the included HersheyText Script glyphs, not full Unicode.
+- The bundled font covers the included HersheyText Script glyphs, not full Unicode. Custom providers
+  can supply additional single-code-point glyphs.
 - Missing glyphs are skipped with fallback spacing; no synthetic umlaut or uppercase fallback is generated.
 - Rendering is SVG-only.
 - Layout supports explicit line breaks, but not automatic word wrapping, ligatures, RTL scripts, or complex text shaping.

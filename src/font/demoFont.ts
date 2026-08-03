@@ -1,5 +1,5 @@
-import type { StrokeFontData, Stroke } from "../types";
-import { StrokeFontProvider } from "./StrokeFontProvider";
+import type { StrokeFontData, Stroke } from "../types.js";
+import { StrokeFontProvider } from "./StrokeFontProvider.js";
 
 const s = (points: Array<[number, number]>): Stroke => ({
   points: points.map(([x, y]) => ({ x, y })),

@@ -2,26 +2,63 @@
   "name": "chalk-writer",
   "version": "0.1.0",
   "private": true,
+  "description": "SVG-first TypeScript library for animating stroke-font text like chalk writing.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/giffeler/blackboard.git"
+  },
+  "homepage": "https://github.com/giffeler/blackboard#readme",
+  "bugs": {
+    "url": "https://github.com/giffeler/blackboard/issues"
+  },
+  "keywords": [
+    "animation",
+    "chalk",
+    "hershey-font",
+    "svg",
+    "typescript"
+  ],
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "test": "vitest run --config vitest.config.ts",
-    "demo": "vite --host 127.0.0.1"
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "build:demo": "vite build",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --coverage --config vitest.config.ts",
+    "test:package": "npm run build && node --input-type=module -e \"await import('./dist/index.js')\" && npm pack --dry-run --ignore-scripts",
+    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build:demo && npm run test:package",
+    "demo": "vite --host 127.0.0.1",
+    "prepack": "npm run build"
   },
   "devDependencies": {
-    "@playwright/test": "^1.60.0",
-    "happy-dom": "^20.10.2",
+    "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^4.1.10",
+    "eslint": "^10.8.0",
+    "eslint-config-prettier": "^10.1.8",
+    "happy-dom": "^20.11.1",
+    "prettier": "^3.9.6",
     "typescript": "^6.0.3",
-    "vite": "^8.0.16",
-    "vitest": "^4.1.8"
+    "typescript-eslint": "^8.65.0",
+    "vite": "^8.1.5",
+    "vitest": "^4.1.10"
   }
 }

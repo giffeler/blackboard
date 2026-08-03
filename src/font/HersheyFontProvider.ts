@@ -1,5 +1,5 @@
-import type { FontMetrics, Point, Stroke, StrokeFontData } from "../types";
-import { StrokeFontProvider } from "./StrokeFontProvider";
+import type { FontMetrics, Point, Stroke, StrokeFontData } from "../types.js";
+import { StrokeFontProvider } from "./StrokeFontProvider.js";
 
 type TuplePoint = readonly [number, number];
 type HersheyPoint = Point | TuplePoint;
@@ -14,10 +14,7 @@ type HersheyGlyphObject = {
   strokes?: readonly HersheyStroke[];
 };
 
-export type HersheyGlyphInput =
-  | string
-  | readonly HersheyStroke[]
-  | HersheyGlyphObject;
+export type HersheyGlyphInput = string | readonly HersheyStroke[] | HersheyGlyphObject;
 
 export type HersheyFontInput = {
   metrics?: Partial<FontMetrics>;
@@ -64,7 +61,19 @@ function getAdvanceWidth(glyph: HersheyGlyphInput): number {
       return parseJhfGlyph(glyph.jhf ?? glyph.value ?? "").advanceWidth;
     }
 
-    return glyph.advanceWidth ?? glyph.width ?? inferAdvanceWidth(glyph.strokes ?? []);
+    if (glyph.advanceWidth !== undefined) {
+      return normalizeAdvanceWidth(glyph.advanceWidth);
+    }
+
+    if (glyph.width !== undefined) {
+      return normalizeAdvanceWidth(glyph.width);
+    }
+
+    if (glyph.left !== undefined && glyph.right !== undefined) {
+      return normalizeAdvanceWidth(glyph.right - glyph.left);
+    }
+
+    return inferAdvanceWidth(glyph.strokes ?? []);
   }
 
   return inferAdvanceWidth(glyph);
@@ -79,7 +88,7 @@ function getStrokes(glyph: HersheyGlyphInput): Stroke[] {
     return parseJhfGlyph(glyph.jhf ?? glyph.value ?? "").strokes;
   }
 
-  const strokes: readonly HersheyStroke[] = isGlyphObject(glyph) ? glyph.strokes ?? [] : glyph;
+  const strokes: readonly HersheyStroke[] = isGlyphObject(glyph) ? (glyph.strokes ?? []) : glyph;
   return strokes
     .map((stroke) => ({
       points: stroke.map(toPoint),
@@ -88,23 +97,35 @@ function getStrokes(glyph: HersheyGlyphInput): Stroke[] {
 }
 
 function inferAdvanceWidth(strokes: readonly HersheyStroke[]): number {
-  let maxX = 0;
+  let minX = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
 
   for (const stroke of strokes) {
     for (const point of stroke) {
-      maxX = Math.max(maxX, isTuplePoint(point) ? point[0] : point.x);
+      const x = isTuplePoint(point) ? point[0] : point.x;
+      if (!Number.isFinite(x)) {
+        throw new TypeError("Hershey glyph coordinates must be finite numbers.");
+      }
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
     }
   }
 
-  return Math.max(1, maxX);
+  if (!Number.isFinite(minX) || !Number.isFinite(maxX)) {
+    return 1;
+  }
+
+  return Math.max(1, maxX - minX);
 }
 
 function toPoint(point: HersheyPoint): Point {
-  if (isTuplePoint(point)) {
-    return { x: point[0], y: point[1] };
+  const normalized = isTuplePoint(point) ? { x: point[0], y: point[1] } : point;
+
+  if (!Number.isFinite(normalized.x) || !Number.isFinite(normalized.y)) {
+    throw new TypeError("Hershey glyph coordinates must be finite numbers.");
   }
 
-  return { x: point.x, y: point.y };
+  return { x: normalized.x, y: normalized.y };
 }
 
 function isGlyphObject(glyph: HersheyGlyphInput): glyph is HersheyGlyphObject {
@@ -121,15 +142,15 @@ export function parseJhfGlyph(source: string): { advanceWidth: number; strokes: 
     throw new Error("Invalid JHF glyph: expected at least 10 characters.");
   }
 
-  const left = decodeCoord(glyph[8]);
-  const right = decodeCoord(glyph[9]);
+  const left = decodeCoord(glyph.charAt(8));
+  const right = decodeCoord(glyph.charAt(9));
   const vertices = glyph.slice(10);
   const strokes: Stroke[] = [];
   let current: Point[] = [];
 
   for (let index = 0; index + 1 < vertices.length; index += 2) {
-    const xChar = vertices[index];
-    const yChar = vertices[index + 1];
+    const xChar = vertices.charAt(index);
+    const yChar = vertices.charAt(index + 1);
 
     if (xChar === " " && yChar === "R") {
       if (current.length >= 2) {
@@ -157,4 +178,12 @@ export function parseJhfGlyph(source: string): { advanceWidth: number; strokes: 
 
 function decodeCoord(char: string): number {
   return char.charCodeAt(0) - "R".charCodeAt(0);
+}
+
+function normalizeAdvanceWidth(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new RangeError("Hershey glyph advance width must be a positive finite number.");
+  }
+
+  return value;
 }
