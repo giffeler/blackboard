@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultHersheyTextFontProvider,
+  createHersheyTextFontData,
   demoFontProvider,
   HersheyFontProvider,
   normalizeHersheyFontData,
   parseJhfGlyph,
+  parseHersheyTextPath,
   StrokeFontProvider,
 } from "../src";
 
@@ -146,5 +148,62 @@ describe("font providers", () => {
     for (const char of ["Ä", "Ö", "Ü", "ẞ", "ß"]) {
       expect(defaultHersheyTextFontProvider.getGlyph(char), char).toBeUndefined();
     }
+  });
+
+  it("rejects invalid HersheyText widths at the font source", () => {
+    expect(() =>
+      createHersheyTextFontData({
+        name: "invalid",
+        chars: [{ o: "not-a-width", d: "M0,0 L1,1" }],
+      }),
+    ).toThrow(/glyph "!".*"not-a-width"/);
+    expect(() =>
+      createHersheyTextFontData({ name: "invalid", chars: [{ o: -1, d: "M0,0 L1,1" }] }),
+    ).toThrow(/glyph "!".*-1/);
+  });
+
+  it("parses supported HersheyText path segments and drops single-point strokes", () => {
+    expect(parseHersheyTextPath("M0,0 M1,1 L2,2 3,3 M4,4 L5,5")).toEqual([
+      {
+        points: [
+          { x: 1, y: 1 },
+          { x: 2, y: 2 },
+          { x: 3, y: 3 },
+        ],
+      },
+      { points: [{ x: 4, y: 4 }, { x: 5, y: 5 }] },
+    ]);
+  });
+
+  it("rejects unsupported HersheyText path commands", () => {
+    for (const command of ["C", "Q", "A", "Z"]) {
+      expect(() => parseHersheyTextPath(`M0,0 ${command}1,1`), command).toThrow(
+        new RegExp(`command "${command}".*only M and L`),
+      );
+    }
+  });
+
+  it("does not expose inherited properties or mutable font data", () => {
+    const provider = new StrokeFontProvider({
+      metrics: { unitsPerEm: 10, ascender: 8, descender: 2 },
+      glyphs: {
+        A: {
+          advanceWidth: 8,
+          strokes: [{ points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }],
+        },
+      },
+    });
+    const glyph = provider.getGlyph("A");
+
+    expect(provider.getGlyph("toString")).toBeUndefined();
+    expect(() => {
+      glyph?.strokes.push({ points: [] });
+    }).toThrow(TypeError);
+    expect(() => {
+      if (glyph) {
+        glyph.strokes[0].points[0].x = 99;
+      }
+    }).toThrow(TypeError);
+    expect(provider.getGlyph("A")?.strokes[0].points[0]).toEqual({ x: 0, y: 0 });
   });
 });

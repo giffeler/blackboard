@@ -30,8 +30,17 @@ export function createHersheyTextFontData(font: HersheyTextFontRecord): StrokeFo
 
   font.chars.forEach((glyph, index) => {
     const char = String.fromCharCode(printableAsciiOffset + index);
+    const advanceWidth = Number(glyph.o) * widthScale;
+
+    if (!Number.isFinite(advanceWidth) || advanceWidth < 0) {
+      throw new RangeError(
+        `HersheyText glyph "${char}" has invalid width value ${JSON.stringify(glyph.o)}; ` +
+          "glyph.o must convert to a non-negative finite number.",
+      );
+    }
+
     glyphs[char] = {
-      advanceWidth: Number(glyph.o) * widthScale,
+      advanceWidth,
       strokes: glyph.d ? parseHersheyTextPath(glyph.d) : [],
     };
   });
@@ -47,7 +56,7 @@ export function createHersheyTextFontData(font: HersheyTextFontRecord): StrokeFo
 }
 
 export function parseHersheyTextPath(pathData: string): Stroke[] {
-  const tokens = pathData.match(/[ML]|-?\d+(?:\.\d+)?/g) ?? [];
+  const tokens = tokenizePath(pathData);
   const strokes: Stroke[] = [];
   let index = 0;
   let current: Point[] = [];
@@ -93,6 +102,45 @@ export function parseHersheyTextPath(pathData: string): Stroke[] {
 
   pushStroke(strokes, current);
   return strokes;
+}
+
+function tokenizePath(pathData: string): string[] {
+  const tokens: string[] = [];
+  let index = 0;
+
+  while (index < pathData.length) {
+    const char = pathData[index];
+
+    if (/[,\s]/.test(char)) {
+      index += 1;
+      continue;
+    }
+
+    if (/[A-Za-z]/.test(char)) {
+      if (char !== "M" && char !== "L") {
+        throw new TypeError(
+          `Unsupported HersheyText path command "${char}"; only M and L are supported.`,
+        );
+      }
+
+      tokens.push(char);
+      index += 1;
+      continue;
+    }
+
+    const number = pathData.slice(index).match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/);
+
+    if (!number) {
+      throw new TypeError(
+        `Invalid HersheyText path token near ${JSON.stringify(pathData.slice(index, index + 12))}.`,
+      );
+    }
+
+    tokens.push(number[0]);
+    index += number[0].length;
+  }
+
+  return tokens;
 }
 
 function readPoint(tokens: string[], index: number): Point | undefined {

@@ -173,6 +173,10 @@ const fontProvider = new HersheyFontProvider({
 });
 ```
 
+`parseHersheyTextPath` and `HersheyTextFontProvider` accept only straight-line `M` and `L` path
+commands. Curves, arcs, and close-path commands (`C`, `Q`, `A`, `Z`) are rejected instead of being
+silently approximated.
+
 ## Development
 
 Development requires Node.js `^20.19.0` or `>=22.12.0` because the demo uses Vite 8.
