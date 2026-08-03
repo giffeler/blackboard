@@ -84,7 +84,7 @@ container an accessible name and update it alongside `write()`, for example with
 ```ts
 const writer = new ChalkWriter(container, options);
 
-await writer.write("Text to animate");
+const result = await writer.write("Text to animate");
 await writer.write("Override options for this run", { speed: 120 });
 
 writer.setOptions({ color: "#fff7d6" });
@@ -93,7 +93,9 @@ writer.clear();
 writer.destroy();
 ```
 
-- `write(text, options?)`: clears the board, lays out the text, renders it, and resolves when the animation finishes.
+- `write(text, options?)`: clears the board, lays out the text, renders it, and resolves with
+  `"completed"` when the animation finishes or `"cancelled"` after cancellation. It remains safe
+  to call without inspecting the result.
 - `setOptions(options)`: updates default options for future writes.
 - `cancel()`: stops the current animation without removing rendered SVG content.
 - `clear()`: cancels animation and removes the current rendered text.

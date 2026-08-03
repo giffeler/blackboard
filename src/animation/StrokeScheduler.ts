@@ -3,6 +3,7 @@ import type {
   PositionedStroke,
   RenderedStroke,
   TimelineEntry,
+  WriteResult,
 } from "../types.js";
 import { measurePolyline } from "../geometry/polyline.js";
 import { SeededRandom } from "../random/seededRandom.js";
@@ -33,9 +34,9 @@ export class StrokeScheduler {
   private frameId = 0;
   private runId = 0;
   private cancelled = false;
-  private resolveCurrent: (() => void) | undefined;
+  private resolveCurrent: ((result: WriteResult) => void) | undefined;
 
-  play(renderedStrokes: RenderedStroke[], timeline: TimelineEntry[]): Promise<void> {
+  play(renderedStrokes: RenderedStroke[], timeline: TimelineEntry[]): Promise<WriteResult> {
     this.cancel();
     this.cancelled = false;
     this.runId += 1;
@@ -45,16 +46,16 @@ export class StrokeScheduler {
     const schedule = createPlaybackSchedule(timeline, renderedById);
 
     return new Promise((resolve) => {
-      const finish = () => {
+      const finish = (result: WriteResult) => {
         if (this.resolveCurrent === finish) {
           this.resolveCurrent = undefined;
         }
-        resolve();
+        resolve(result);
       };
       this.resolveCurrent = finish;
 
       if (schedule.length === 0) {
-        finish();
+        finish("completed");
         return;
       }
 
@@ -68,7 +69,7 @@ export class StrokeScheduler {
 
       const tick = (now: number) => {
         if (this.cancelled || runId !== this.runId) {
-          finish();
+          finish("cancelled");
           return;
         }
 
@@ -76,7 +77,7 @@ export class StrokeScheduler {
         updateSchedule(schedule, elapsed, playbackState);
 
         if (elapsed >= totalDuration) {
-          finish();
+          finish("completed");
           return;
         }
 
@@ -94,7 +95,7 @@ export class StrokeScheduler {
       cancelAnimationFrame(this.frameId);
       this.frameId = 0;
     }
-    this.resolveCurrent?.();
+    this.resolveCurrent?.("cancelled");
     this.resolveCurrent = undefined;
   }
 }

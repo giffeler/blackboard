@@ -37,6 +37,7 @@ export type PauseOptions = {
 };
 
 export type ResizeMode = "scale" | "relayout";
+export type WriteResult = "completed" | "cancelled";
 
 export type ChalkWriterOptions = {
   fontProvider: FontProvider;

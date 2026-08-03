@@ -37,4 +37,5 @@ export type {
   StrokeFontData,
   TimelineEntry,
   UserChalkWriterOptions,
+  WriteResult,
 } from "./types.js";

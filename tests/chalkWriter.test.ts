@@ -127,6 +127,32 @@ describe("ChalkWriter", () => {
     expect(() => writer.setOptions({ speed: 100 })).toThrow(/after destroy/);
     await expect(writer.write("text")).rejects.toThrow(/after destroy/);
   });
+
+  it("reports completed and cancelled writes", async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const container = document.createElement("div");
+    const writer = new ChalkWriter(container, {
+      fontProvider: createTestFontProvider(),
+      jitter: 0,
+      pressureVariation: 0,
+      pauses: { stroke: [0, 0], character: [0, 0], word: [0, 0], line: [0, 0] },
+      seed: 1,
+    });
+
+    const completedWrite = writer.write("I", { speed: 1000 });
+    callbacks[0](1000);
+    await expect(completedWrite).resolves.toBe("completed");
+
+    const cancelledWrite = writer.write("I");
+    writer.cancel();
+    await expect(cancelledWrite).resolves.toBe("cancelled");
+  });
 });
 
 describe("mergeOptions", () => {

@@ -29,7 +29,7 @@ describe("StrokeScheduler runtime", () => {
     const promise = scheduler.play(rendered, timeline);
     scheduler.cancel();
 
-    await expect(promise).resolves.toBeUndefined();
+    await expect(promise).resolves.toBe("cancelled");
   });
 
   it("overlaps adjacent zero-pause characters in one continuous playback loop", async () => {
@@ -63,7 +63,7 @@ describe("StrokeScheduler runtime", () => {
     expect(Number(secondPath.getAttribute("stroke-dashoffset"))).toBeGreaterThan(0);
 
     scheduler.cancel();
-    await expect(promise).resolves.toBeUndefined();
+    await expect(promise).resolves.toBe("cancelled");
   });
 
   it("keeps the reveal incomplete until eased progress reaches one", async () => {
@@ -92,7 +92,7 @@ describe("StrokeScheduler runtime", () => {
 
     callbacks[1](100);
     expect(path.getAttribute("stroke-dashoffset")).toBe("8");
-    await promise;
+    await expect(promise).resolves.toBe("completed");
   });
 
   it("limits DOM writes to initial and active stroke state changes", async () => {
@@ -124,7 +124,13 @@ describe("StrokeScheduler runtime", () => {
     expect(setAttribute).toHaveBeenCalledTimes(103);
 
     scheduler.cancel();
-    await promise;
+    await expect(promise).resolves.toBe("cancelled");
+  });
+
+  it("reports completed playback for an empty schedule", async () => {
+    const scheduler = new StrokeScheduler();
+
+    await expect(scheduler.play([], [])).resolves.toBe("completed");
   });
 });
 

@@ -8,6 +8,7 @@ import type {
   ChalkWriterOptions,
   PauseOptions,
   UserChalkWriterOptions,
+  WriteResult,
 } from "./types.js";
 
 const defaultOptions: ChalkWriterOptions = {
@@ -56,7 +57,7 @@ export class ChalkWriter {
     }
   }
 
-  async write(text: string, options: UserChalkWriterOptions = {}): Promise<void> {
+  async write(text: string, options: UserChalkWriterOptions = {}): Promise<WriteResult> {
     this.assertNotDestroyed();
     this.clear();
 
@@ -75,7 +76,7 @@ export class ChalkWriter {
         new SeededRandom(nextOptions.seed),
         rendered,
       );
-      await this.scheduler.play(rendered, timeline);
+      return await this.scheduler.play(rendered, timeline);
     } finally {
       if (generation === this.writeGeneration) {
         this.isWriting = false;

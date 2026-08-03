@@ -206,12 +206,14 @@ writer.clear();
 class ChalkWriter {
   constructor(container: HTMLElement, options?: ChalkWriterOptions);
 
-  write(text: string, options?: Partial<ChalkWriterOptions>): Promise<void>;
+  write(text: string, options?: Partial<ChalkWriterOptions>): Promise<WriteResult>;
   clear(): void;
   cancel(): void;
   destroy(): void;
   setOptions(options: Partial<ChalkWriterOptions>): void;
 }
+
+type WriteResult = "completed" | "cancelled";
 ```
 
 ### Options
