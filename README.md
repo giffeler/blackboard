@@ -196,6 +196,9 @@ npm run demo
 ESM entry point, and checks the npm package contents. `npm run demo` starts a Vite dev server for
 the plain HTML demo.
 
+Vitest runs with V8 coverage and enforces minimums of 90% statements, 80% branches, 95% functions,
+and 90% lines. Coverage reports are written below `node_modules/.cache`.
+
 `test:package` always rebuilds `dist/` before inspecting the tarball. For the most reliable local
 artifacts, build outside iCloud Drive, Dropbox, and other synchronizing folders that can create
 conflict copies while compilers replace files.

@@ -75,6 +75,54 @@ describe("ChalkWriter", () => {
     expect(container.querySelector("g[mask] path")?.getAttribute("stroke-width")).toBe("1");
   });
 
+  it("preserves rendered SVG and viewBox after resize in scale mode", async () => {
+    vi.useFakeTimers();
+    let resizeCallback: ResizeObserverCallback | undefined;
+    class TestResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        resizeCallback = callback;
+      }
+
+      observe(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal("ResizeObserver", TestResizeObserver);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) =>
+      window.setTimeout(() => callback(performance.now()), 0),
+    );
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      clearTimeout(id);
+    });
+    const container = document.createElement("div");
+    mockBox(container, 1000, 500);
+    const writer = new ChalkWriter(container, {
+      fontProvider: createTestFontProvider(),
+      fontSize: 20,
+      strokeWidth: 2,
+      jitter: 0,
+      pressureVariation: 0,
+      speed: 1000,
+      resizeMode: "scale",
+      resizeDebounceMs: 20,
+      pauses: { stroke: [0, 0], character: [0, 0], word: [0, 0], line: [0, 0] },
+      seed: 1,
+    });
+
+    const writePromise = writer.write("I");
+    await vi.advanceTimersByTimeAsync(1000);
+    await writePromise;
+    const svg = container.querySelector("svg");
+    const originalViewBox = svg?.getAttribute("viewBox");
+    const originalPath = container.querySelector("g[mask] path")?.getAttribute("d");
+
+    mockBox(container, 500, 250);
+    resizeCallback?.([], {} as ResizeObserver);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(svg?.getAttribute("viewBox")).toBe(originalViewBox);
+    expect(container.querySelector("g[mask] path")?.getAttribute("d")).toBe(originalPath);
+  });
+
   it("keeps a replacement write active when the cancelled write resolves", async () => {
     vi.useFakeTimers();
     let resizeCallback: ResizeObserverCallback | undefined;
@@ -159,6 +207,36 @@ describe("ChalkWriter", () => {
     const cancelledWrite = writer.write("I");
     writer.cancel();
     await expect(cancelledWrite).resolves.toBe("cancelled");
+  });
+
+  it("clears an active animation without allowing a later frame to restart it", async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    const cancelFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const container = document.createElement("div");
+    const writer = new ChalkWriter(container, {
+      fontProvider: createTestFontProvider(),
+      jitter: 0,
+      pressureVariation: 0,
+      seed: 1,
+    });
+
+    const writePromise = writer.write("I");
+    expect(container.querySelector("mask path")).not.toBeNull();
+
+    writer.clear();
+    await expect(writePromise).resolves.toBe("cancelled");
+    expect(container.querySelector("path")).toBeNull();
+    expect(cancelFrame).toHaveBeenCalledTimes(1);
+
+    const requestedFrames = callbacks.length;
+    callbacks[0](500);
+    expect(callbacks).toHaveLength(requestedFrames);
+    expect(container.querySelector("path")).toBeNull();
   });
 });
 
