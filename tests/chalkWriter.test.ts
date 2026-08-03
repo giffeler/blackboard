@@ -179,6 +179,23 @@ describe("mergeOptions", () => {
     expect(() => mergeOptions(options, { pressureVariation: 1.1 })).toThrow(/pressureVariation/);
     expect(() => mergeOptions(options, { pauses: { word: [-1, 10] } })).toThrow(/pauses\.word/);
   });
+
+  it("rejects missing and malformed font providers", () => {
+    const options = createTestOptions();
+
+    expect(() =>
+      mergeOptions({ ...options, fontProvider: undefined as unknown as StrokeFontProvider }, {}),
+    ).toThrow(/fontProvider/);
+    expect(() =>
+      mergeOptions(
+        {
+          ...options,
+          fontProvider: { getGlyph: () => undefined } as unknown as StrokeFontProvider,
+        },
+        {},
+      ),
+    ).toThrow(/fontProvider/);
+  });
 });
 
 function mockBox(element: Element, width: number, height: number): void {

@@ -1,18 +1,28 @@
 import { StrokeScheduler, createTimeline } from "./animation/StrokeScheduler.js";
-import { defaultHersheyTextFontProvider } from "./font/defaultHersheyTextFontProvider.js";
 import { layoutText } from "./layout/layoutText.js";
 import { SeededRandom } from "./random/seededRandom.js";
 import { SvgChalkRenderer } from "./render/SvgChalkRenderer.js";
 import { glyphsToStrokes } from "./strokes/glyphToStrokes.js";
 import type {
   ChalkWriterOptions,
+  FontProvider,
   PauseOptions,
   UserChalkWriterOptions,
   WriteResult,
 } from "./types.js";
 
+const unresolvedDefaultFontProvider: FontProvider = {
+  getGlyph() {
+    throw new Error("The default font must be resolved before layout.");
+  },
+  getMetrics() {
+    throw new Error("The default font must be resolved before layout.");
+  },
+};
+let defaultFontProviderPromise: Promise<FontProvider> | undefined;
+
 const defaultOptions: ChalkWriterOptions = {
-  fontProvider: defaultHersheyTextFontProvider,
+  fontProvider: unresolvedDefaultFontProvider,
   fontSize: 48,
   lineHeight: 1.3,
   letterSpacing: 0,
@@ -62,7 +72,16 @@ export class ChalkWriter {
     this.clear();
 
     const generation = this.writeGeneration;
-    const nextOptions = mergeOptions(this.options, options);
+    const mergedOptions = mergeOptions(this.options, options);
+    const nextOptions =
+      mergedOptions.fontProvider === unresolvedDefaultFontProvider
+        ? await withDefaultFontProvider(mergedOptions)
+        : mergedOptions;
+
+    if (generation !== this.writeGeneration) {
+      return "cancelled";
+    }
+
     this.lastText = text;
     this.activeOptions = nextOptions;
     this.baseViewport = measureViewport(this.container);
@@ -176,6 +195,17 @@ export class ChalkWriter {
       this.resizeTimeoutId = 0;
     }
   }
+}
+
+async function withDefaultFontProvider(options: ChalkWriterOptions): Promise<ChalkWriterOptions> {
+  defaultFontProviderPromise ??= import("./font/defaultHersheyTextFontProvider.js").then(
+    ({ defaultHersheyTextFontProvider }) => defaultHersheyTextFontProvider,
+  );
+
+  return {
+    ...options,
+    fontProvider: await defaultFontProviderPromise,
+  };
 }
 
 export function mergeOptions(

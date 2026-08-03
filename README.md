@@ -111,7 +111,7 @@ of the type. `RenderedStroke` exposes its single reveal-mask path as `element`. 
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `fontProvider` | `defaultHersheyTextFontProvider` | Source for stroke glyphs and font metrics. |
+| `fontProvider` | `defaultHersheyTextFontProvider` | Source for stroke glyphs and font metrics. The bundled default is loaded lazily on its first write. |
 | `fontSize` | `48` | Glyph size in SVG/CSS units. |
 | `lineHeight` | `1.3` | Line height multiplier. |
 | `letterSpacing` | `0` | Extra spacing between non-space glyphs. |
