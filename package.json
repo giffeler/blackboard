@@ -37,9 +37,10 @@
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc -p tsconfig.json",
     "build:demo": "vite build",
+    "typecheck": "tsc -p tsconfig.check.json",
     "test": "vitest run --config vitest.config.ts",
     "test:package": "node --input-type=module -e \"await import('./dist/index.js')\" && npm pack --dry-run --ignore-scripts",
-    "check": "npm run build && npm test && npm run build:demo && npm run test:package",
+    "check": "npm run build && npm run typecheck && npm test && npm run build:demo && npm run test:package",
     "demo": "vite --host 127.0.0.1",
     "prepack": "npm run build"
   },

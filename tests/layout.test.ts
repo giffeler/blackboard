@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { glyphsToStrokes, layoutText, StrokeFontProvider } from "../src";
-import { createTestOptions } from "./testOptions";
+import { glyphsToStrokes, layoutText, StrokeFontProvider } from "../src/index.js";
+import { createTestOptions } from "./testOptions.js";
 
 describe("layoutText", () => {
   it("positions glyphs and handles explicit line breaks", () => {
@@ -29,7 +29,7 @@ describe("layoutText", () => {
     expect(strokes[0].id).toBe(0);
     expect(strokes[1].id).toBe(1);
     expect(strokes[0].char).toBe("H");
-    expect(strokes.at(-1)?.char).toBe("I");
+    expect(strokes[strokes.length - 1]?.char).toBe("I");
     expect(strokes.every((stroke) => stroke.points.length >= 2)).toBe(true);
   });
 
@@ -40,7 +40,7 @@ describe("layoutText", () => {
 
     expect(layout.map((item) => item.char)).toEqual(["A", " ", "B"]);
     expect(strokes.some((stroke) => stroke.char === " ")).toBe(false);
-    expect(strokes.at(-1)?.charIndex).toBe(2);
+    expect(strokes[strokes.length - 1]?.charIndex).toBe(2);
   });
 
   it("treats a supplementary Unicode code point as one custom glyph", () => {

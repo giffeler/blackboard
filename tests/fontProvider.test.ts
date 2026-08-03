@@ -8,7 +8,7 @@ import {
   parseJhfGlyph,
   parseHersheyTextPath,
   StrokeFontProvider,
-} from "../src";
+} from "../src/index.js";
 
 describe("font providers", () => {
   it("normalizes Hershey-style tuple stroke data", () => {

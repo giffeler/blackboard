@@ -1,6 +1,10 @@
-import { demoFontProvider, type ChalkWriterOptions } from "../src";
+import {
+  demoFontProvider,
+  type ChalkWriterOptions,
+  type UserChalkWriterOptions,
+} from "../src/index.js";
 
-export function createTestOptions(overrides: Partial<ChalkWriterOptions> = {}): ChalkWriterOptions {
+export function createTestOptions(overrides: UserChalkWriterOptions = {}): ChalkWriterOptions {
   return {
     fontProvider: demoFontProvider,
     fontSize: 50,
@@ -15,12 +19,6 @@ export function createTestOptions(overrides: Partial<ChalkWriterOptions> = {}): 
     pressureVariation: 0.1,
     resizeMode: "scale",
     resizeDebounceMs: 120,
-    pauses: {
-      stroke: [10, 10],
-      character: [20, 20],
-      word: [50, 50],
-      line: [90, 90],
-    },
     seed: 123,
     ...overrides,
     pauses: {

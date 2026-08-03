@@ -10,6 +10,7 @@ const status = document.querySelector<HTMLElement>("#status");
 if (!board || !form || !clearButton || !status) {
   throw new Error("Demo markup is missing required elements.");
 }
+const statusElement = status;
 
 const writer = new ChalkWriter(board, getOptions());
 
@@ -79,9 +80,10 @@ function getSelect(id: string): HTMLSelectElement {
 }
 
 function clearStatus(): void {
-  status.textContent = "";
+  statusElement.textContent = "";
 }
 
 function showError(error: unknown): void {
-  status.textContent = error instanceof Error ? error.message : "An unexpected error occurred.";
+  statusElement.textContent =
+    error instanceof Error ? error.message : "An unexpected error occurred.";
 }

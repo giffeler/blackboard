@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { glyphsToStrokes, layoutText, StrokeFontProvider } from "../src";
-import { createTestOptions } from "./testOptions";
+import { glyphsToStrokes, layoutText, StrokeFontProvider } from "../src/index.js";
+import { createTestOptions } from "./testOptions.js";
 
 describe("glyphsToStrokes", () => {
   it("scales and offsets glyph points from layout coordinates", () => {

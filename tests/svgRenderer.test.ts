@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it } from "vitest";
-import { SeededRandom } from "../src";
+import { SeededRandom } from "../src/index.js";
 import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer.js";
-import { createTestOptions } from "./testOptions";
+import { createTestOptions } from "./testOptions.js";
 
 describe("SvgChalkRenderer", () => {
   it("sets a responsive viewBox from the rendered SVG size", () => {

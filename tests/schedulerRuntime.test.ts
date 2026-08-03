@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StrokeScheduler, type RenderedStroke, type TimelineEntry } from "../src";
+import { StrokeScheduler, type RenderedStroke, type TimelineEntry } from "../src/index.js";
 
 describe("StrokeScheduler runtime", () => {
   afterEach(() => {

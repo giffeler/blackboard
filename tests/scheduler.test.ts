@@ -3,8 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { createTimeline, glyphsToStrokes, layoutText, SeededRandom } from "../src/index.js";
 import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer.js";
-import type { Point, PositionedStroke } from "../src";
-import { createTestOptions } from "./testOptions";
+import type { Point, PositionedStroke } from "../src/index.js";
+import { createTestOptions } from "./testOptions.js";
 
 describe("createTimeline", () => {
   it("creates deterministic durations and pauses for a seed", () => {
@@ -36,7 +36,7 @@ describe("createTimeline", () => {
     const options = createTestOptions();
     const strokes = glyphsToStrokes(layoutText("A B", options));
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
-    const lastAStrokeIndex = timeline.findLastIndex((entry) => entry.stroke.char === "A");
+    const lastAStrokeIndex = findLastStrokeIndex(timeline, "A");
 
     expect(timeline[lastAStrokeIndex].pauseAfter).toBe(50);
   });
@@ -45,7 +45,7 @@ describe("createTimeline", () => {
     const options = createTestOptions();
     const strokes = glyphsToStrokes(layoutText("A\nB", options));
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
-    const lastAStrokeIndex = timeline.findLastIndex((entry) => entry.stroke.char === "A");
+    const lastAStrokeIndex = findLastStrokeIndex(timeline, "A");
 
     expect(timeline[lastAStrokeIndex].pauseAfter).toBe(90);
   });
@@ -116,4 +116,17 @@ function makeStroke(
     charIndex,
     points: points.map(([x, y]): Point => ({ x, y })),
   };
+}
+
+function findLastStrokeIndex(
+  timeline: ReturnType<typeof createTimeline>,
+  char: string,
+): number {
+  for (let index = timeline.length - 1; index >= 0; index -= 1) {
+    if (timeline[index].stroke.char === char) {
+      return index;
+    }
+  }
+
+  return -1;
 }

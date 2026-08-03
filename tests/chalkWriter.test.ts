@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ChalkWriter, mergeOptions, StrokeFontProvider } from "../src";
-import { createTestOptions } from "./testOptions";
+import { ChalkWriter, mergeOptions, StrokeFontProvider } from "../src/index.js";
+import { createTestOptions } from "./testOptions.js";
 
 describe("ChalkWriter", () => {
   afterEach(() => {
