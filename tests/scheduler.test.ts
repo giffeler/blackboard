@@ -1,5 +1,8 @@
+// @vitest-environment happy-dom
+
 import { describe, expect, it } from "vitest";
-import { createTimeline, layoutText, layoutToStrokes, SeededRandom } from "../src";
+import { createTimeline, layoutText, layoutToStrokes, SeededRandom } from "../src/index.js";
+import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer.js";
 import type { Point, PositionedStroke } from "../src";
 import { createTestOptions } from "./testOptions";
 
@@ -13,6 +16,20 @@ describe("createTimeline", () => {
 
     expect(first).toEqual(second);
     expect(first.every((entry) => entry.duration > 0)).toBe(true);
+  });
+
+  it("uses the jittered draw length to derive duration from speed", () => {
+    const options = createTestOptions({ speed: 100, jitter: 1.5, strokeWidth: 2 });
+    const strokes = [makeStroke(1, "A", 0, [[0, 0], [100, 0]])];
+    const renderer = new SvgChalkRenderer(document.createElement("div"));
+    const rendered = renderer.render(strokes, options, new SeededRandom(7));
+    const timingRandom = new SeededRandom(13);
+    const speedScale = new SeededRandom(13).range(0.78, 1.25);
+    const timeline = createTimeline(strokes, options, timingRandom, rendered);
+    const expectedDuration = ((rendered[0].drawLength ?? 0) / options.speed) * 1000 * speedScale;
+
+    expect(rendered[0].drawLength).not.toBe(100);
+    expect(timeline[0].duration).toBeCloseTo(expectedDuration, 8);
   });
 
   it("uses word pauses when a rendered space separates strokes", () => {

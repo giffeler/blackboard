@@ -91,6 +91,7 @@ export type RenderedStroke = {
   element: SVGPathElement;
   elements: SVGPathElement[];
   length: number;
+  drawLength?: number;
 };
 
 export type TimelineEntry = {

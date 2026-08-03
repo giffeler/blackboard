@@ -4,16 +4,19 @@ import type {
   RenderedStroke,
   TimelineEntry,
 } from "../types.js";
+import { measurePolyline } from "../geometry/polyline.js";
 import { SeededRandom } from "../random/seededRandom.js";
-import { measurePolyline } from "../render/SvgChalkRenderer.js";
 
 export function createTimeline(
   strokes: PositionedStroke[],
   options: ChalkWriterOptions,
   random: SeededRandom,
+  renderedStrokes: RenderedStroke[] = [],
 ): TimelineEntry[] {
+  const renderedById = new Map(renderedStrokes.map((rendered) => [rendered.stroke.id, rendered]));
+
   return strokes.map((stroke, index) => {
-    const length = measurePolyline(stroke.points);
+    const length = renderedById.get(stroke.id)?.drawLength ?? measurePolyline(stroke.points);
     const speedScale = random.range(0.78, 1.25);
     const duration = Math.max(14, (length / Math.max(1, options.speed)) * 1000 * speedScale);
     const next = strokes[index + 1];
@@ -154,14 +157,19 @@ function updateSchedule(schedule: PlaybackScheduleItem[], elapsed: number): void
     }
 
     if (elapsed >= item.end) {
-      setDashOffset(item.rendered.elements, 0);
+      setDashOffset(item.rendered.elements, getRevealPadding(item.rendered));
       continue;
     }
 
     const progress = (elapsed - item.start) / item.entry.duration;
     const eased = easeWriting(clamp(progress, 0, 1));
-    setDashOffset(item.rendered.elements, item.rendered.length * (1 - eased));
+    const drawLength = item.rendered.drawLength ?? item.rendered.length;
+    setDashOffset(item.rendered.elements, item.rendered.length - drawLength * eased);
   }
+}
+
+function getRevealPadding(rendered: RenderedStroke): number {
+  return rendered.drawLength === undefined ? 0 : rendered.length - rendered.drawLength;
 }
 
 function setDashOffset(paths: SVGPathElement[], offset: number): void {

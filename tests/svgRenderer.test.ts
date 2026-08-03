@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { SeededRandom } from "../src";
-import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer";
+import { SvgChalkRenderer } from "../src/render/SvgChalkRenderer.js";
 import { createTestOptions } from "./testOptions";
 
 describe("SvgChalkRenderer", () => {
@@ -173,7 +173,40 @@ describe("SvgChalkRenderer", () => {
     );
 
     expect(rendered[0].length).toBe(14);
+    expect(rendered[0].drawLength).toBe(10);
     expect(container.querySelector("mask path")?.getAttribute("stroke-dasharray")).toBe("14");
+  });
+
+  it("sizes reveal masks around strokes beyond the old fixed window", () => {
+    const container = document.createElement("div");
+    const renderer = new SvgChalkRenderer(container);
+    const options = createTestOptions({ jitter: 0, strokeWidth: 4 });
+
+    renderer.render(
+      [
+        {
+          id: 0,
+          char: "I",
+          lineIndex: 0,
+          charIndex: 0,
+          strokeIndex: 0,
+          kind: "glyph",
+          points: [
+            { x: 11_990, y: 20 },
+            { x: 12_010, y: 20 },
+          ],
+        },
+      ],
+      options,
+      new SeededRandom(1),
+    );
+
+    const mask = container.querySelector("mask");
+    const x = Number(mask?.getAttribute("x"));
+    const width = Number(mask?.getAttribute("width"));
+
+    expect(x).toBeLessThan(11_990);
+    expect(x + width).toBeGreaterThan(12_010);
   });
 
   it("uses narrow reveal masks for tight loop glyphs", () => {

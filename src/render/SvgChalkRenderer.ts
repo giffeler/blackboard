@@ -4,6 +4,7 @@ import type {
   PositionedStroke,
   RenderedStroke,
 } from "../types.js";
+import { getPolylineBounds, measurePolyline, samplePolyline } from "../geometry/polyline.js";
 import { SeededRandom } from "../random/seededRandom.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -47,18 +48,19 @@ export class SvgChalkRenderer {
         jitterPoints(roughenPoints(subStroke, options, random), options.jitter, random),
       );
       const revealPoints = connectSubStrokes(visibleSubStrokes);
-      const length = measurePolyline(revealPoints);
+      const drawLength = measurePolyline(revealPoints);
       const pressure = random.range(1 - options.pressureVariation, 1 + options.pressureVariation);
       const maskId = `${this.maskPrefix}-${stroke.id}`;
       const group = document.createElementNS(SVG_NS, "g");
       const pathData = toMultiPathData(visibleSubStrokes);
       const revealPathData = toLinearPathData(revealPoints);
-      const revealLength = length + getRevealPadding(options.strokeWidth);
+      const revealLength = drawLength + getRevealPadding(options.strokeWidth);
       const revealPath = this.createRevealMask(
         maskId,
         revealPathData,
         revealLength,
         getRevealMaskWidth(stroke.char, options.strokeWidth),
+        revealPoints,
       );
       const layers = createChalkLayers(
         pathData,
@@ -73,7 +75,13 @@ export class SvgChalkRenderer {
       group.append(...layers);
       this.group.append(group);
 
-      return { stroke, element: revealPath, elements: [revealPath], length: revealLength };
+      return {
+        stroke,
+        element: revealPath,
+        elements: [revealPath],
+        length: revealLength,
+        drawLength,
+      };
     });
   }
 
@@ -132,6 +140,7 @@ export class SvgChalkRenderer {
     pathData: string,
     length: number,
     revealStrokeWidth: number,
+    points: Point[],
   ): SVGPathElement {
     const mask = document.createElementNS(SVG_NS, "mask");
     const revealPath = document.createElementNS(SVG_NS, "path");
@@ -139,10 +148,7 @@ export class SvgChalkRenderer {
     mask.setAttribute("id", maskId);
     mask.setAttribute("data-chalk-writer-mask", "true");
     mask.setAttribute("maskUnits", "userSpaceOnUse");
-    mask.setAttribute("x", "-1000");
-    mask.setAttribute("y", "-1000");
-    mask.setAttribute("width", "10000");
-    mask.setAttribute("height", "10000");
+    setMaskBounds(mask, points, revealStrokeWidth);
 
     revealPath.setAttribute("d", pathData);
     revealPath.setAttribute("fill", "none");
@@ -407,39 +413,18 @@ function getRevealMaskWidth(char: string, strokeWidth: number): number {
   return Math.max(2, strokeWidth * multiplier);
 }
 
-export function measurePolyline(points: Point[]): number {
-  let length = 0;
-  for (let index = 1; index < points.length; index += 1) {
-    const previous = points[index - 1];
-    const current = points[index];
-    length += Math.hypot(current.x - previous.x, current.y - previous.y);
-  }
-  return length;
-}
+function setMaskBounds(mask: SVGMaskElement, points: Point[], revealStrokeWidth: number): void {
+  const bounds = getPolylineBounds(points);
 
-function samplePolyline(points: Point[], spacing: number): Point[] {
-  const samples: Point[] = [];
-  let carried = 0;
-
-  for (let index = 1; index < points.length; index += 1) {
-    const start = points[index - 1];
-    const end = points[index];
-    const segmentLength = Math.hypot(end.x - start.x, end.y - start.y);
-    let distance = spacing - carried;
-
-    while (distance < segmentLength) {
-      const ratio = distance / segmentLength;
-      samples.push({
-        x: start.x + (end.x - start.x) * ratio,
-        y: start.y + (end.y - start.y) * ratio,
-      });
-      distance += spacing;
-    }
-
-    carried = segmentLength - (distance - spacing);
+  if (!bounds) {
+    return;
   }
 
-  return samples;
+  const reserve = revealStrokeWidth + 1;
+  mask.setAttribute("x", String(round(bounds.minX - reserve)));
+  mask.setAttribute("y", String(round(bounds.minY - reserve)));
+  mask.setAttribute("width", String(round(bounds.maxX - bounds.minX + reserve * 2)));
+  mask.setAttribute("height", String(round(bounds.maxY - bounds.minY + reserve * 2)));
 }
 
 function round(value: number): number {

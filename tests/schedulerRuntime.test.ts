@@ -65,6 +65,35 @@ describe("StrokeScheduler runtime", () => {
     scheduler.cancel();
     await expect(promise).resolves.toBeUndefined();
   });
+
+  it("keeps the reveal incomplete until eased progress reaches one", async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const scheduler = new StrokeScheduler();
+    const stroke = makeStroke(0, "A", 0);
+    const rendered: RenderedStroke[] = [
+      { stroke, element: path, elements: [path], length: 18, drawLength: 10 },
+    ];
+    const timeline: TimelineEntry[] = [
+      { stroke, duration: 100, pauseAfter: 0, opacity: 1 },
+    ];
+
+    const promise = scheduler.play(rendered, timeline);
+    callbacks[0](99);
+
+    expect(Number(path.getAttribute("stroke-dashoffset"))).toBeGreaterThan(8);
+
+    callbacks[1](100);
+    expect(path.getAttribute("stroke-dashoffset")).toBe("8");
+    await promise;
+  });
 });
 
 function makeStroke(id: number, char: string, charIndex: number) {

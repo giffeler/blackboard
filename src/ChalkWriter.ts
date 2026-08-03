@@ -69,7 +69,12 @@ export class ChalkWriter {
 
     try {
       const { rendered, strokes } = renderText(this.renderer, text, nextOptions);
-      const timeline = createTimeline(strokes, nextOptions, new SeededRandom(nextOptions.seed));
+      const timeline = createTimeline(
+        strokes,
+        nextOptions,
+        new SeededRandom(nextOptions.seed),
+        rendered,
+      );
       await this.scheduler.play(rendered, timeline);
     } finally {
       if (generation === this.writeGeneration) {
