@@ -20,7 +20,12 @@ describe("createTimeline", () => {
 
   it("uses the jittered draw length to derive duration from speed", () => {
     const options = createTestOptions({ speed: 100, jitter: 1.5, strokeWidth: 2 });
-    const strokes = [makeStroke(1, "A", 0, [[0, 0], [100, 0]])];
+    const strokes = [
+      makeStroke(1, "A", 0, [
+        [0, 0],
+        [100, 0],
+      ]),
+    ];
     const renderer = new SvgChalkRenderer(document.createElement("div"));
     const rendered = renderer.render(strokes, options, new SeededRandom(7));
     const timingRandom = new SeededRandom(13);
@@ -53,8 +58,14 @@ describe("createTimeline", () => {
   it("does not pause after very short strokes within the same character", () => {
     const options = createTestOptions();
     const strokes = [
-      makeStroke(1, "A", 0, [[0, 0], [2, 0]]),
-      makeStroke(2, "A", 0, [[2, 0], [12, 0]]),
+      makeStroke(1, "A", 0, [
+        [0, 0],
+        [2, 0],
+      ]),
+      makeStroke(2, "A", 0, [
+        [2, 0],
+        [12, 0],
+      ]),
     ];
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
 
@@ -64,8 +75,14 @@ describe("createTimeline", () => {
   it("keeps close character transitions nearly continuous", () => {
     const options = createTestOptions();
     const strokes = [
-      makeStroke(1, "A", 0, [[0, 0], [20, 0]]),
-      makeStroke(2, "B", 1, [[22, 0], [42, 0]]),
+      makeStroke(1, "A", 0, [
+        [0, 0],
+        [20, 0],
+      ]),
+      makeStroke(2, "B", 1, [
+        [22, 0],
+        [42, 0],
+      ]),
     ];
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
 
@@ -79,8 +96,14 @@ describe("createTimeline", () => {
       },
     });
     const strokes = [
-      makeStroke(1, "A", 0, [[0, 0], [20, 0]]),
-      makeStroke(2, "B", 1, [[40, 0], [60, 0]]),
+      makeStroke(1, "A", 0, [
+        [0, 0],
+        [20, 0],
+      ]),
+      makeStroke(2, "B", 1, [
+        [40, 0],
+        [60, 0],
+      ]),
     ];
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
 
@@ -94,8 +117,14 @@ describe("createTimeline", () => {
       },
     });
     const strokes = [
-      makeStroke(1, "A", 0, [[0, 0], [20, 0]]),
-      makeStroke(2, "B", 1, [[40, 0], [60, 0]]),
+      makeStroke(1, "A", 0, [
+        [0, 0],
+        [20, 0],
+      ]),
+      makeStroke(2, "B", 1, [
+        [40, 0],
+        [60, 0],
+      ]),
     ];
     const timeline = createTimeline(strokes, options, new SeededRandom(1));
 
@@ -118,10 +147,7 @@ function makeStroke(
   };
 }
 
-function findLastStrokeIndex(
-  timeline: ReturnType<typeof createTimeline>,
-  char: string,
-): number {
+function findLastStrokeIndex(timeline: ReturnType<typeof createTimeline>, char: string): number {
   for (let index = timeline.length - 1; index >= 0; index -= 1) {
     if (timeline[index].stroke.char === char) {
       return index;

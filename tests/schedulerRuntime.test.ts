@@ -76,12 +76,8 @@ describe("StrokeScheduler runtime", () => {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     const scheduler = new StrokeScheduler();
     const stroke = makeStroke(0, "A", 0);
-    const rendered: RenderedStroke[] = [
-      { stroke, element: path, length: 18, drawLength: 10 },
-    ];
-    const timeline: TimelineEntry[] = [
-      { stroke, duration: 100, pauseAfter: 0 },
-    ];
+    const rendered: RenderedStroke[] = [{ stroke, element: path, length: 18, drawLength: 10 }];
+    const timeline: TimelineEntry[] = [{ stroke, duration: 100, pauseAfter: 0 }];
 
     const promise = scheduler.play(rendered, timeline);
     callbacks[0](99);

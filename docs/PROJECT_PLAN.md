@@ -358,16 +358,16 @@ Trade-off: No automatic wrapping or advanced shaping in the MVP, but the layout 
 
 ## 9. Risks And Mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| Hershey data formats vary across sources. | Normalize all font data into one internal `Glyph` model. |
-| SVG output looks too clean. | Add jitter, opacity variation, segmented strokes, round caps, and optional SVG filter noise. |
-| Animation feels robotic. | Add seeded speed variation, stroke pauses, word pauses, line pauses, and slight path jitter. |
-| Long text creates too many SVG nodes. | Scope MVP to short phrases; add Canvas renderer or batching later. |
-| Layout complexity grows too quickly. | Start with explicit `\n` multiline layout and defer wrapping/shaping. |
-| Randomized tests become flaky. | Require all randomness to use the seeded PRNG. |
-| Missing glyphs break rendering. | Use a fallback policy: skip, space, or replacement glyph, with a warning hook later. |
-| Perceived performance varies by browser. | Keep the demo simple, test in current Chromium/WebKit/Firefox, and avoid heavy filters by default. |
+| Risk                                      | Mitigation                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Hershey data formats vary across sources. | Normalize all font data into one internal `Glyph` model.                                           |
+| SVG output looks too clean.               | Add jitter, opacity variation, segmented strokes, round caps, and optional SVG filter noise.       |
+| Animation feels robotic.                  | Add seeded speed variation, stroke pauses, word pauses, line pauses, and slight path jitter.       |
+| Long text creates too many SVG nodes.     | Scope MVP to short phrases; add Canvas renderer or batching later.                                 |
+| Layout complexity grows too quickly.      | Start with explicit `\n` multiline layout and defer wrapping/shaping.                              |
+| Randomized tests become flaky.            | Require all randomness to use the seeded PRNG.                                                     |
+| Missing glyphs break rendering.           | Use a fallback policy: skip, space, or replacement glyph, with a warning hook later.               |
+| Perceived performance varies by browser.  | Keep the demo simple, test in current Chromium/WebKit/Firefox, and avoid heavy filters by default. |
 
 ## 10. Test Plan
 

@@ -117,7 +117,14 @@ describe("font providers", () => {
       glyphs: {
         A: {
           advanceWidth: 8,
-          strokes: [{ points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }],
+          strokes: [
+            {
+              points: [
+                { x: 0, y: 0 },
+                { x: 1, y: 1 },
+              ],
+            },
+          ],
         },
       },
     });
@@ -171,7 +178,12 @@ describe("font providers", () => {
           { x: 3, y: 3 },
         ],
       },
-      { points: [{ x: 4, y: 4 }, { x: 5, y: 5 }] },
+      {
+        points: [
+          { x: 4, y: 4 },
+          { x: 5, y: 5 },
+        ],
+      },
     ]);
   });
 
@@ -189,7 +201,14 @@ describe("font providers", () => {
       glyphs: {
         A: {
           advanceWidth: 8,
-          strokes: [{ points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }],
+          strokes: [
+            {
+              points: [
+                { x: 0, y: 0 },
+                { x: 1, y: 1 },
+              ],
+            },
+          ],
         },
       },
     });

@@ -14,10 +14,7 @@ type HersheyGlyphObject = {
   strokes?: readonly HersheyStroke[];
 };
 
-export type HersheyGlyphInput =
-  | string
-  | readonly HersheyStroke[]
-  | HersheyGlyphObject;
+export type HersheyGlyphInput = string | readonly HersheyStroke[] | HersheyGlyphObject;
 
 export type HersheyFontInput = {
   metrics?: Partial<FontMetrics>;
@@ -91,7 +88,7 @@ function getStrokes(glyph: HersheyGlyphInput): Stroke[] {
     return parseJhfGlyph(glyph.jhf ?? glyph.value ?? "").strokes;
   }
 
-  const strokes: readonly HersheyStroke[] = isGlyphObject(glyph) ? glyph.strokes ?? [] : glyph;
+  const strokes: readonly HersheyStroke[] = isGlyphObject(glyph) ? (glyph.strokes ?? []) : glyph;
   return strokes
     .map((stroke) => ({
       points: stroke.map(toPoint),

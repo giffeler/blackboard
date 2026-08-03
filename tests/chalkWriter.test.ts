@@ -39,7 +39,14 @@ describe("ChalkWriter", () => {
         glyphs: {
           I: {
             advanceWidth: 4,
-            strokes: [{ points: [{ x: 0, y: 0 }, { x: 0, y: 10 }] }],
+            strokes: [
+              {
+                points: [
+                  { x: 0, y: 0 },
+                  { x: 0, y: 10 },
+                ],
+              },
+            ],
           },
         },
       }),
@@ -219,7 +226,14 @@ function createTestFontProvider(): StrokeFontProvider {
     glyphs: {
       I: {
         advanceWidth: 4,
-        strokes: [{ points: [{ x: 0, y: 0 }, { x: 0, y: 10 }] }],
+        strokes: [
+          {
+            points: [
+              { x: 0, y: 0 },
+              { x: 0, y: 10 },
+            ],
+          },
+        ],
       },
     },
   });

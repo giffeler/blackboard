@@ -57,7 +57,10 @@ export class ChalkWriter {
   private writeGeneration = 0;
   private destroyed = false;
 
-  constructor(private readonly container: HTMLElement, options: UserChalkWriterOptions = {}) {
+  constructor(
+    private readonly container: HTMLElement,
+    options: UserChalkWriterOptions = {},
+  ) {
     this.options = mergeOptions(defaultOptions, options);
     this.renderer = new SvgChalkRenderer(container);
 
@@ -234,11 +237,7 @@ type ViewportSize = {
   height: number;
 };
 
-function renderText(
-  renderer: SvgChalkRenderer,
-  text: string,
-  options: ChalkWriterOptions,
-) {
+function renderText(renderer: SvgChalkRenderer, text: string, options: ChalkWriterOptions) {
   const renderRandom = new SeededRandom(options.seed);
   const layout = layoutText(text, options);
   const strokes = glyphsToStrokes(layout);

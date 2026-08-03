@@ -61,7 +61,14 @@ describe("glyphsToStrokes", () => {
       glyphs: {
         X: {
           advanceWidth: 8,
-          strokes: [{ points: [{ x: Number.NaN, y: 0 }, { x: 1, y: 1 }] }],
+          strokes: [
+            {
+              points: [
+                { x: Number.NaN, y: 0 },
+                { x: 1, y: 1 },
+              ],
+            },
+          ],
         },
       },
     });

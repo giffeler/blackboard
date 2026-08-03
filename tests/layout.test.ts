@@ -49,7 +49,14 @@ describe("layoutText", () => {
       glyphs: {
         "😀": {
           advanceWidth: 10,
-          strokes: [{ points: [{ x: 0, y: 0 }, { x: 10, y: 10 }] }],
+          strokes: [
+            {
+              points: [
+                { x: 0, y: 0 },
+                { x: 10, y: 10 },
+              ],
+            },
+          ],
         },
       },
     });
@@ -70,7 +77,14 @@ describe("layoutText", () => {
       glyphs: {
         A: {
           advanceWidth: Number.NaN,
-          strokes: [{ points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }],
+          strokes: [
+            {
+              points: [
+                { x: 0, y: 0 },
+                { x: 1, y: 1 },
+              ],
+            },
+          ],
         },
       },
     });

@@ -1,9 +1,4 @@
-import type {
-  ChalkWriterOptions,
-  Point,
-  PositionedStroke,
-  RenderedStroke,
-} from "../types.js";
+import type { ChalkWriterOptions, Point, PositionedStroke, RenderedStroke } from "../types.js";
 import { getPolylineBounds, measurePolyline, samplePolyline } from "../geometry/polyline.js";
 import { SeededRandom } from "../random/seededRandom.js";
 
@@ -38,7 +33,11 @@ export class SvgChalkRenderer {
     this.container.append(this.svg);
   }
 
-  render(strokes: PositionedStroke[], options: ChalkWriterOptions, random: SeededRandom): RenderedStroke[] {
+  render(
+    strokes: PositionedStroke[],
+    options: ChalkWriterOptions,
+    random: SeededRandom,
+  ): RenderedStroke[] {
     this.syncViewport();
     this.clear();
     this.ensureTextureFilter();
@@ -264,7 +263,11 @@ function createPath(
   return path;
 }
 
-function createDust(points: Point[], options: ChalkWriterOptions, random: SeededRandom): SVGCircleElement[] {
+function createDust(
+  points: Point[],
+  options: ChalkWriterOptions,
+  random: SeededRandom,
+): SVGCircleElement[] {
   const samples = samplePolyline(points, Math.max(5, options.strokeWidth * 1.6));
   const circles: SVGCircleElement[] = [];
 
@@ -278,7 +281,10 @@ function createDust(points: Point[], options: ChalkWriterOptions, random: Seeded
 
     circle.setAttribute("cx", String(round(point.x + random.range(-spread, spread))));
     circle.setAttribute("cy", String(round(point.y + random.range(-spread, spread))));
-    circle.setAttribute("r", String(round(random.range(0.18, Math.max(0.25, options.strokeWidth * 0.22)))));
+    circle.setAttribute(
+      "r",
+      String(round(random.range(0.18, Math.max(0.25, options.strokeWidth * 0.22)))),
+    );
     circle.setAttribute("fill", options.color);
     circle.setAttribute("opacity", random.range(0.08, 0.24).toFixed(3));
     circles.push(circle);
@@ -304,7 +310,11 @@ function randomDashArray(
     .join(" ");
 }
 
-function roughenPoints(points: Point[], options: ChalkWriterOptions, random: SeededRandom): Point[] {
+function roughenPoints(
+  points: Point[],
+  options: ChalkWriterOptions,
+  random: SeededRandom,
+): Point[] {
   if (options.jitter <= 0 || points.length < 2) {
     return points.map((point) => ({ ...point }));
   }

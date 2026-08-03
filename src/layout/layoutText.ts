@@ -60,7 +60,9 @@ function markPreviousLineEnd(glyphs: LayoutGlyph[]): void {
   }
 }
 
-function validateMetrics(metrics: ReturnType<ChalkWriterOptions["fontProvider"]["getMetrics"]>): void {
+function validateMetrics(
+  metrics: ReturnType<ChalkWriterOptions["fontProvider"]["getMetrics"]>,
+): void {
   if (!Number.isFinite(metrics.unitsPerEm) || metrics.unitsPerEm <= 0) {
     throw new RangeError("Font unitsPerEm must be a positive finite number.");
   }
