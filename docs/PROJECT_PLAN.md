@@ -252,6 +252,8 @@ type ChalkWriterOptions = {
 };
 ```
 
+Finite seeds are truncated toward zero and normalized modulo `2^32`; seed `0` remains distinct.
+
 ### Font Types
 
 ```ts

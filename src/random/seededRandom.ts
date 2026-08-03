@@ -2,12 +2,19 @@ export class SeededRandom {
   private state: number;
 
   constructor(seed = Date.now()) {
-    this.state = seed >>> 0 || 1;
+    if (!Number.isFinite(seed)) {
+      throw new TypeError("seed must be a finite number.");
+    }
+
+    this.state = Math.trunc(seed) >>> 0;
   }
 
   next(): number {
-    this.state = (1664525 * this.state + 1013904223) >>> 0;
-    return this.state / 0x100000000;
+    this.state = (this.state + 0x6d2b79f5) >>> 0;
+    let value = this.state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 0x100000000;
   }
 
   range(min: number, max: number): number {
@@ -15,7 +22,7 @@ export class SeededRandom {
   }
 
   int(min: number, max: number): number {
-    return Math.floor(this.range(min, max + 1));
+    return min + Math.floor(this.next() * (max - min + 1));
   }
 
   pickRange(range: [number, number]): number {

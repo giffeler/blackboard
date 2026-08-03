@@ -128,7 +128,7 @@ of the type. `RenderedStroke` exposes its single reveal-mask path as `element`. 
 | `pauses.line` | `[240, 500]` | Pause range after line breaks. |
 | `resizeMode` | `"scale"` | `"scale"` preserves the completed SVG; `"relayout"` recalculates layout after resize. |
 | `resizeDebounceMs` | `120` | Debounce used by relayout mode. |
-| `seed` | `undefined` | Optional seed for deterministic jitter and timing variation. |
+| `seed` | `undefined` | Optional finite seed for deterministic jitter and timing variation. Fractional seeds are truncated, values are normalized modulo 2^32, and `0` is valid. |
 
 Numeric options and ranges are validated before rendering. Sizes and speed must be positive,
 opacity must stay between `0` and `1`, pause values must be non-negative, and each range must be
